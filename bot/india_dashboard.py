@@ -154,6 +154,11 @@ def export_site(site_dir: Path) -> None:
         json.dumps(public_state(), indent=2, default=str),
         encoding="utf-8",
     )
+    # The paper books ride along so the next cloud run can restore them.
+    for name, published in (("india_paper.json", "paper.json"), ("india_paper_small.json", "paper_small.json")):
+        book_src = OUTPUT_DIR / name
+        if book_src.exists():
+            (site_dir / published).write_text(book_src.read_text(encoding="utf-8"), encoding="utf-8")
     print(f"Wrote NSE static site -> {site_dir}")
 
 

@@ -38,6 +38,8 @@ jobs:
           curl -fsSL "https://tushar10823.github.io/trading-system/state.json" -o bot/output/prev_state.json || true
           curl -fsSL "https://tushar10823.github.io/trading-system/paper.json" -o bot/output/internal_paper.json || true
           curl -fsSL "https://tushar10823.github.io/trading-system/india/state.json" -o bot/output/india_prev_state.json || true
+          curl -fsSL "https://tushar10823.github.io/trading-system/india/paper.json" -o bot/output/india_paper.json || true
+          curl -fsSL "https://tushar10823.github.io/trading-system/india/paper_small.json" -o bot/output/india_paper_small.json || true
 
       - name: Scan US board and build site
         working-directory: bot
