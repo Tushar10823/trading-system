@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,19 @@ def start_us(interval: int, top: int, auto_trade: bool, qty: int) -> None:
         us.STATE["watchlist"], us.STATE["added"] = us.load_watchlist()
     threading.Thread(target=us.loop, args=(top, interval), daemon=True).start()
     threading.Thread(target=us.live_pnl_loop, daemon=True).start()
+
+
+def sim_fill_loop() -> None:
+    """Fill the simulated account's waiting orders once NYSE opens (checked every minute)."""
+    import sim_broker
+
+    while True:
+        try:
+            for rec in sim_broker.process():
+                print(f"  SIM {sim_broker.describe(rec)}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  SIM fill check failed: {exc}", flush=True)
+        time.sleep(60)
 
 
 def start_india(interval: int) -> None:
@@ -139,7 +153,10 @@ class Handler(BaseHTTPRequestHandler):
             if sub == "/api/snapshot":
                 import portfolio_sync
 
-                return self._send(200, portfolio_sync.last_snapshot() or {})
+                source = parse_qs(url.query).get("source", [portfolio_sync.PRIMARY])[0]
+                if source not in portfolio_sync.SOURCES:
+                    return self._send(400, {"error": "unknown source"})
+                return self._send(200, portfolio_sync.last_snapshot(source) or {})
 
         if path.startswith("/tools/"):
             if not self._tools_allowed():
@@ -174,17 +191,31 @@ class Handler(BaseHTTPRequestHandler):
             india.WAKE.set()
             return self._send(200, {"ok": True})
 
-        if path == "/portfolio/api/refresh":
+        if path in ("/portfolio/api/refresh", "/portfolio/api/buy-proposed"):
             if not self._tools_allowed():
                 return
             if not (self.headers.get("Content-Type") or "").startswith("application/json"):
                 return self._send(415, {"error": "JSON only"})
-            try:
-                import portfolio_sync
+            import portfolio_sync
 
-                return self._send(200, portfolio_sync.sync())
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(n, 10_000)) or b"{}")
+            except ValueError:
+                return self._send(400, {"error": "bad JSON"})
+            source = body.get("source", portfolio_sync.PRIMARY)
+            if source not in portfolio_sync.SOURCES:
+                return self._send(400, {"error": "unknown source"})
+            try:
+                if path.endswith("/buy-proposed"):
+                    # Local simulated account only: nothing goes to a real broker.
+                    import sim_broker
+
+                    results = [sim_broker.describe(r) for r in sim_broker.submit_proposed()]
+                    return self._send(200, {"results": results, "snapshot": portfolio_sync.sync("sim")})
+                return self._send(200, portfolio_sync.sync(source))
             except Exception as exc:  # noqa: BLE001
-                return self._send(502, {"error": f"Could not read the Alpaca paper account: {exc}"})
+                return self._send(502, {"error": f"{portfolio_sync.SOURCES[source]['label']}: {exc}"})
 
         if path.startswith("/tools/api/"):
             if not self._tools_allowed():
@@ -227,6 +258,7 @@ def main() -> None:
         start_us(interval, max(1, args.top), args.us_auto_trade, max(1, args.qty))
     if ENABLED["in"]:
         start_india(interval)
+    threading.Thread(target=sim_fill_loop, daemon=True).start()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Trading app on this PC: http://127.0.0.1:{args.port}")

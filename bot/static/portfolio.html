@@ -31,6 +31,13 @@
   .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
   .note { color: var(--muted); font-size: 13px; }
   .err { color: var(--down); margin-bottom: 12px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; }
+  .seg button.on { background: var(--line); color: var(--ink); }
+  .card.ok { border-color: var(--accent); }
+  .card.ok div { font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 2px 0; }
 </style>
 </head>
 <body>
@@ -40,15 +47,18 @@
       <h1>Paper portfolio</h1>
       <p class="sub" id="sub">Loading…</p>
     </div>
-    <button id="refresh" onclick="refresh()">Refresh from Alpaca</button>
+    <div class="actions">
+      <div class="seg"><button data-src="sim" onclick="pick('sim')">Simulated</button><button data-src="alpaca" onclick="pick('alpaca')">Alpaca paper</button></div>
+      <button id="buy" onclick="buyProposed()">Buy proposed orders</button>
+      <button id="refresh" class="ghost" onclick="refresh()">Refresh</button>
+    </div>
   </div>
   <div class="err" id="err"></div>
+  <div class="card ok" id="result" hidden></div>
   <div class="tiles" id="tiles"></div>
   <div class="card" id="table"></div>
-  <p class="note">Read from your Alpaca <b>paper</b> account (read only: nothing is ever placed from this page). Gains are before
-    taxes. "Same $ in SPY" is what the money you put into each stock would be worth had it gone into SPY at that day's close
-    instead. Target weights come from trader/targets.json; drift is how many points a holding is above (+) or below (−) its
-    target. Positions placed by the bot's --us-auto-trade are in the same account and show here too. Not financial advice.</p>
+  <div class="card" id="orders" hidden></div>
+  <p class="note" id="note"></p>
 </main>
 <script>
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -58,14 +68,53 @@
   const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
   const STALE_MS = 5 * 60 * 1000;
 
+  let source = "sim";
+  const NOTES = {
+    sim: "Your simulated account runs only on this PC: no broker is involved. Orders are checked by trader-risk, then filled at the live IEX price (plus 0.02% slippage) while NYSE is open; orders sent while it is closed wait and fill after the next open. Dollar orders buy fractional shares.",
+    alpaca: "Read from your Alpaca paper account (read only: nothing is ever placed from this page). Positions placed by the bot's --us-auto-trade are in this account.",
+  };
+
+  function pick(src) {
+    source = src;
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.src === src));
+    document.getElementById("buy").hidden = src !== "sim";
+    document.getElementById("result").hidden = true;
+    document.getElementById("note").textContent = NOTES[src] +
+      " Gains are before taxes. \"Same $ in SPY\" is what the money put into each stock would be worth had it gone into SPY at that day's close. Drift is how many points a holding is above (+) or below (−) its target in trader/targets.json. Not financial advice.";
+    load();
+  }
+
+  function renderOrders(s) {
+    const box = document.getElementById("orders");
+    if (source !== "sim" || !s.orders || !s.orders.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<table><tr><th>Sent</th><th>Order</th><th>Status</th><th class="n">Shares</th><th class="n">Fill price</th><th class="n">Value</th><th>Note</th></tr>${
+      s.orders.map(o => {
+        const amount = o.notional ? money(+o.notional) + " of" : o.qty;
+        const st = o.status === "filled" ? "up" : o.status === "rejected" ? "down" : "muted";
+        return `<tr><td class="muted">${esc(new Date(o.submitted_at).toLocaleString())}</td>
+          <td>${esc(o.side.toUpperCase())} ${esc(amount)} <b>${esc(o.symbol)}</b></td>
+          <td class="${st}">${esc(o.status)}</td>
+          <td class="n">${o.filled_qty ?? "—"}</td><td class="n">${o.filled_price != null ? money(o.filled_price) : "—"}</td>
+          <td class="n">${o.filled_value != null ? money(o.filled_value) : "—"}</td>
+          <td class="muted" style="white-space:normal">${esc((o.reasons || []).join("; ") || (o.status === "pending" ? "fills after the next open" : ""))}</td></tr>`;
+      }).join("")}</table>`;
+  }
+
   function render(s) {
     if (!s || !s.as_of) {
-      document.getElementById("sub").textContent = "No snapshot yet. Press Refresh to read your Alpaca paper account.";
+      document.getElementById("sub").textContent = source === "sim"
+        ? "No snapshot yet. Press Refresh, or Buy proposed orders to send trader/orders.json."
+        : "No snapshot yet. Press Refresh to read your Alpaca paper account.";
+      document.getElementById("tiles").innerHTML = "";
+      document.getElementById("table").innerHTML = "";
+      renderOrders({});
       return;
     }
     const t = s.totals, a = s.account;
     document.getElementById("sub").textContent =
-      `Alpaca paper account · as of ${s.as_of_ist} · ${s.positions.length} holding(s)`;
+      `${s.source_label || "Alpaca paper account"} · as of ${s.as_of_ist} · ${s.positions.length} holding(s)`;
+    renderOrders(s);
     const dated = s.positions.filter(r => r.spy_value != null);
     const spyDiff = dated.length ? dated.reduce((sum, r) => sum + r.value - r.spy_value, 0) : null;
     const tiles = [
@@ -75,14 +124,15 @@
         t.spy_pl_pct != null ? `SPY ${pct(t.spy_pl_pct)} vs yours ${pct(t.mine_pl_pct_same)}` : "needs dated buys"],
       ["Ahead of SPY", spyDiff != null ? `<span class="${cls(spyDiff)}">${signed(spyDiff)}</span>` : "—", "on the dated holdings"],
       ["Cash", money(a.cash), "uninvested"],
-      ["Account equity", money(a.equity), "cash + holdings"],
+      ["Account equity", money(a.equity), a.starting_cash != null ? `started with ${money(a.starting_cash)}` : "cash + holdings"],
     ];
     document.getElementById("tiles").innerHTML = tiles.map(([k, v, sub]) =>
       `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join("");
 
     if (!s.positions.length) {
-      document.getElementById("table").innerHTML =
-        '<p class="muted">No open positions in the paper account yet. Place your buys in Alpaca, then press Refresh.</p>';
+      document.getElementById("table").innerHTML = source === "sim"
+        ? '<p class="muted">No holdings yet. Press "Buy proposed orders" to send the orders in trader/orders.json.</p>'
+        : '<p class="muted">No open positions in the Alpaca paper account.</p>';
       return;
     }
     const rows = s.positions.map(r => `<tr>
@@ -107,25 +157,42 @@
         <td></td><td></td><td></td><td class="n">${money(t.spy_value)}</td><td></td><td></td></tr></table>`;
   }
 
-  async function refresh() {
-    const btn = document.getElementById("refresh"), err = document.getElementById("err");
-    btn.disabled = true; btn.textContent = "Reading Alpaca…"; err.textContent = "";
-    try {
-      const r = await fetch("api/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || r.statusText);
-      render(j);
-    } catch (e) { err.textContent = e.message; }
-    btn.disabled = false; btn.textContent = "Refresh from Alpaca";
+  async function post(path, body) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    return j;
   }
 
-  (async () => {
+  async function refresh() {
+    const btn = document.getElementById("refresh"), err = document.getElementById("err");
+    btn.disabled = true; btn.textContent = "Refreshing…"; err.textContent = "";
+    try { render(await post("api/refresh", { source })); } catch (e) { err.textContent = e.message; }
+    btn.disabled = false; btn.textContent = "Refresh";
+  }
+
+  async function buyProposed() {
+    if (!confirm("Send every order in trader/orders.json to your simulated account? (Local simulation, no real broker.)")) return;
+    const btn = document.getElementById("buy"), err = document.getElementById("err"), box = document.getElementById("result");
+    btn.disabled = true; btn.textContent = "Sending…"; err.textContent = "";
+    try {
+      const j = await post("api/buy-proposed", {});
+      box.hidden = false;
+      box.innerHTML = j.results.map(line => `<div>${esc(line)}</div>`).join("") || "<div>No orders in trader/orders.json.</div>";
+      render(j.snapshot);
+    } catch (e) { err.textContent = e.message; }
+    btn.disabled = false; btn.textContent = "Buy proposed orders";
+  }
+
+  async function load() {
     let s = null;
-    try { s = await fetch("api/snapshot", { cache: "no-store" }).then(r => r.json()); } catch (e) {}
+    try { s = await fetch("api/snapshot?source=" + source, { cache: "no-store" }).then(r => r.json()); } catch (e) {}
     render(s);
     if (!s || !s.as_of || Date.now() - new Date(s.as_of).getTime() > STALE_MS) refresh();
-    setInterval(refresh, STALE_MS);
-  })();
+  }
+
+  pick("sim");
+  setInterval(refresh, STALE_MS);
 </script>
 </body>
 </html>

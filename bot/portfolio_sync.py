@@ -1,19 +1,21 @@
 """
-Read the Alpaca PAPER account and track how the holdings are doing.
+Track how the holdings are doing, in the simulated account or Alpaca paper.
 
-Read only: account balance, open positions and past filled orders. It never
-places, changes or cancels anything.
+Two sources, both read only (nothing is placed from here):
+  sim     the local simulated account (sim_broker.py), the primary one
+  alpaca  the Alpaca PAPER account: balance, positions and filled orders
 
-  python portfolio_sync.py        # sync once and print the table
+  python portfolio_sync.py            # sync the simulated account
+  python portfolio_sync.py alpaca     # sync the Alpaca paper account
 
 Writes, under trader/ at the repo root:
-  portfolio.json           what the Trader tools read (cash, positions, dated
-                           cost lots), so Tax, Rebalance, Risk and News see
-                           what you actually own
-  portfolio_snapshot.json  what the app's Portfolio tab shows: each holding's
-                           gain or loss, its weight against trader/targets.json,
-                           and what the same dollars would be worth in SPY
-                           bought the same day
+  portfolio.json                what the Trader tools read (cash, positions,
+                                dated cost lots), from the primary source, so
+                                Tax, Rebalance, Risk and News see the holdings
+  portfolio_snapshot_sim.json   what the app's Portfolio tab shows for each
+  portfolio_snapshot.json       source: each holding's gain or loss, its weight
+                                against trader/targets.json, and what the same
+                                dollars would be worth in SPY bought that day
 
 Lots come from the account's filled orders (buys add a lot, sells take
 shares off the oldest lots first). If those don't add up to the position,
@@ -208,28 +210,70 @@ def _spy(first_day: str) -> tuple[dict[str, float], float | None]:
     return closes, now
 
 
-def sync() -> dict[str, Any]:
-    """Fetch, write trader/portfolio.json and the snapshot, and return the snapshot."""
-    account, positions, fills = _fetch()
+def _fetch_sim() -> tuple[dict[str, float], list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """The local simulated account (sim_broker.py) in the same shape as _fetch()."""
+    import sim_broker
+    from market_data import fetch_latest_prices
+
+    acct = sim_broker.load()
+    prices = fetch_latest_prices(list(acct["positions"])) if acct["positions"] else {}
+    positions = []
+    for sym, p in sorted(acct["positions"].items()):
+        cost = sum(l["cost"] for l in p["lots"])
+        px = prices.get(sym) or (cost / p["shares"] if p["shares"] else 0.0)
+        positions.append({"symbol": sym, "qty": p["shares"], "avg_entry_price": round(cost / p["shares"], 4) if p["shares"] else 0.0,
+                          "current_price": px, "cost_basis": cost, "market_value": p["shares"] * px,
+                          "unrealized_pl": p["shares"] * px - cost})
+    fills: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for o in acct["orders"]:
+        if o["status"] == "filled":
+            fills[o["symbol"]].append({"side": o["side"], "qty": o["filled_qty"], "price": o["filled_price"],
+                                       "date": datetime.fromisoformat(o["filled_at"]).astimezone(ET).strftime("%Y-%m-%d"),
+                                       "at": o["filled_at"]})
+    equity = acct["cash"] + sum(p["market_value"] for p in positions)
+    return {"cash": acct["cash"], "equity": equity}, positions, fills
+
+
+SOURCES = {
+    "sim": {"label": "Simulated account (local)", "fetch": _fetch_sim, "snapshot": TRADER_DIR / "portfolio_snapshot_sim.json"},
+    "alpaca": {"label": "Alpaca paper account", "fetch": _fetch, "snapshot": SNAPSHOT_FILE},
+}
+PRIMARY = "sim"  # its holdings go to trader/portfolio.json for the Trader tools
+
+
+def sync(source: str = PRIMARY) -> dict[str, Any]:
+    """Read the source, write its snapshot (and portfolio.json for the primary one), and return the snapshot."""
+    src = SOURCES[source]
+    account, positions, fills = src["fetch"]()
     first = min((f["date"] for fs in fills.values() for f in fs), default="")
     spy_closes, spy_now = _spy(first) if positions else ({}, None)
     portfolio, snapshot = build_snapshot(account, positions, fills, spy_closes, spy_now, _read_targets())
-    write_json_atomic(PORTFOLIO_FILE, portfolio)
-    write_json_atomic(SNAPSHOT_FILE, snapshot)
+    snapshot.update(source=source, source_label=src["label"])
+    if source == "sim":
+        import sim_broker
+
+        acct = sim_broker.load()
+        snapshot["account"].update(starting_cash=acct["starting_cash"], realized_pnl=acct.get("realized_pnl", 0.0))
+        snapshot["orders"] = list(reversed(acct["orders"][-30:]))
+    if source == PRIMARY:
+        write_json_atomic(PORTFOLIO_FILE, portfolio)
+    write_json_atomic(src["snapshot"], snapshot)
     return snapshot
 
 
-def last_snapshot() -> dict[str, Any] | None:
+def last_snapshot(source: str = PRIMARY) -> dict[str, Any] | None:
     try:
-        return json.loads(SNAPSHOT_FILE.read_text(encoding="utf-8"))
+        return json.loads(SOURCES[source]["snapshot"].read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return None
 
 
 if __name__ == "__main__":
-    s = sync()
+    import sys
+
+    s = sync(sys.argv[1] if len(sys.argv) > 1 else PRIMARY)
     t = s["totals"]
-    print(f"Alpaca PAPER · {s['as_of_ist']} · cash ${s['account']['cash']:,.2f} · equity ${s['account']['equity']:,.2f}")
+    print(f"{s['source_label']} · {s['as_of_ist']} · cash ${s['account']['cash']:,.2f} · equity ${s['account']['equity']:,.2f}")
     for r in s["positions"]:
         spy = f" · same $ in SPY ${r['spy_value']:,.2f}" if r["spy_value"] is not None else ""
         print(f"  {r['ticker']:6} {r['shares']:>10.4f} sh  cost ${r['cost']:>10,.2f}  now ${r['value']:>10,.2f}  "
@@ -238,4 +282,4 @@ if __name__ == "__main__":
         print(f"  total  cost ${t['cost']:,.2f}  now ${t['value']:,.2f}  {t['pl']:+,.2f} ({t['pl_pct']:+.2f}%)")
     else:
         print("  no open positions")
-    print(f"Wrote {PORTFOLIO_FILE} and {SNAPSHOT_FILE}")
+    print(f"Wrote {SOURCES[s['source']]['snapshot']}" + (f" and {PORTFOLIO_FILE}" if s["source"] == PRIMARY else ""))
