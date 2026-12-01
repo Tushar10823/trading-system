@@ -17,6 +17,7 @@ from india_kpi import KILL_SWITCH_DD, evaluate_paper
 from india_intraday_calls import SMALL_SET
 from india_market_data import is_nse_market_hours
 from india_risk import check_entry
+from json_store import locked, write_json_atomic
 
 OUTPUT = Path(__file__).resolve().parent / "output"
 BOOK_FILE = OUTPUT / "india_paper.json"
@@ -85,6 +86,7 @@ def _normalize(data: dict[str, Any], blank: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+@locked
 def load_book(path: Path | None = None) -> dict[str, Any]:
     target = path or BOOK_FILE
     blank = _empty_small() if target == SMALL_BOOK_FILE else _empty()
@@ -92,15 +94,16 @@ def load_book(path: Path | None = None) -> dict[str, Any]:
         return blank
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return blank
+    except json.JSONDecodeError as exc:
+        # Never hand back a blank book here: the caller would save it over the real one.
+        raise RuntimeError(f"paper book {target} is unreadable ({exc}); left as is") from exc
     return _normalize(data, blank)
 
 
+@locked
 def save_book(book: dict[str, Any], path: Path | None = None) -> None:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
     target = path or (SMALL_BOOK_FILE if book.get("sleeve") == "small" else BOOK_FILE)
-    target.write_text(json.dumps(book, indent=2), encoding="utf-8")
+    write_json_atomic(target, book)
 
 
 def _cost_rate(book: dict[str, Any]) -> float:
@@ -367,6 +370,7 @@ def _apply_to_book(
     return book, notes
 
 
+@locked
 def apply_new_calls(calls: list[dict[str, Any]], qty: int = DEFAULT_QTY) -> tuple[dict[str, Any], list[str]]:
     allow_new = is_nse_market_hours()
     large = [c for c in calls if str(c.get("symbol", "")).upper().removesuffix(".NS") not in SMALL_SET]
@@ -392,6 +396,7 @@ def apply_new_calls(calls: list[dict[str, Any]], qty: int = DEFAULT_QTY) -> tupl
     return book, notes
 
 
+@locked
 def flatten_after_hours_leftovers() -> list[str]:
     """Close large-book lots opened after 15:30 IST so tomorrow has free slots."""
     book = load_book(BOOK_FILE)
@@ -447,6 +452,7 @@ def _refresh_one(path: Path, prices: dict[str, float]) -> None:
     save_book(book, path)
 
 
+@locked
 def refresh_mtm(prices: dict[str, float] | None = None) -> dict[str, Any]:
     px = {str(k).upper().removesuffix(".NS"): float(v) for k, v in (prices or {}).items()}
     _refresh_one(BOOK_FILE, px)
@@ -482,9 +488,11 @@ def _public(book: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@locked
 def public_book() -> dict[str, Any]:
     return _public(load_book(BOOK_FILE))
 
 
+@locked
 def public_small_book() -> dict[str, Any]:
     return _public(load_book(SMALL_BOOK_FILE))

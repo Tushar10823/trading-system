@@ -14,6 +14,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import nyse_calendar
+from json_store import locked, write_json_atomic
 
 OUTPUT = Path(__file__).resolve().parent / "output"
 BOOK_FILE = OUTPUT / "internal_paper.json"
@@ -38,13 +39,15 @@ def _empty() -> dict[str, Any]:
     }
 
 
+@locked
 def load_book() -> dict[str, Any]:
     if not BOOK_FILE.exists():
         return _empty()
     try:
         data = json.loads(BOOK_FILE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return _empty()
+    except json.JSONDecodeError as exc:
+        # Never hand back a blank book here: the caller would save it over the real one.
+        raise RuntimeError(f"paper book {BOOK_FILE} is unreadable ({exc}); left as is") from exc
     data.setdefault("positions", [])
     data.setdefault("trades", [])
     data.setdefault("last_actions", {})
@@ -55,9 +58,9 @@ def load_book() -> dict[str, Any]:
     return data
 
 
+@locked
 def save_book(book: dict[str, Any]) -> None:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    BOOK_FILE.write_text(json.dumps(book, indent=2), encoding="utf-8")
+    write_json_atomic(BOOK_FILE, book)
 
 
 def _to_float(value: Any) -> float | None:
@@ -173,6 +176,7 @@ def _open(
     return note
 
 
+@locked
 def apply_new_calls(calls: list[dict[str, Any]], qty: int = DEFAULT_QTY) -> tuple[dict[str, Any], list[str]]:
     book = load_book()
     prices = {str(c["symbol"]).upper(): float(c["price"]) for c in calls if c.get("price") is not None}
@@ -233,6 +237,7 @@ def apply_new_calls(calls: list[dict[str, Any]], qty: int = DEFAULT_QTY) -> tupl
     return book, notes
 
 
+@locked
 def refresh_mtm(prices: dict[str, float] | None = None) -> dict[str, Any]:
     """Update last/P&L from scan prices plus a live IEX print."""
     book = load_book()
@@ -257,6 +262,7 @@ def refresh_mtm(prices: dict[str, float] | None = None) -> dict[str, Any]:
     return public_book()
 
 
+@locked
 def public_book() -> dict[str, Any]:
     book = load_book()
     open_pnl = sum(float(p.get("pnl") or 0) for p in book.get("positions") or [])
