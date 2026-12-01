@@ -78,6 +78,7 @@
     let on = { us: true, in: true, tools: true };
     try { on = await fetch("/api/apps").then(r => r.json()); } catch (e) {}
     shown = PAGES.filter(p => on[p.needs || p.id]);
+    if (on.auth) document.querySelector(".note").innerHTML += ' · <a href="/logout" style="color:inherit">Log out</a>';
     document.getElementById("tabs").innerHTML = shown.map(p =>
       `<button id="tab-${p.id}" onclick="pick('${p.id}')">${p.state ? `<span class="dot" id="dot-${p.id}"></span>` : ""}${p.label}</button>`).join("");
     document.getElementById("frames").innerHTML = shown.map(p =>

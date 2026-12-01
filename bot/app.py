@@ -24,6 +24,8 @@ from urllib.parse import parse_qs, urlparse
 
 import dashboard as us
 import india_dashboard as india
+import trader_bridge
+import web_auth
 from trader_desk.server import CONFIG_DEFAULTS, TOOLS, App, find_action
 
 ROOT = Path(__file__).resolve().parent
@@ -34,7 +36,7 @@ SCORECARD_HTML = ROOT / "static" / "scorecard.html"
 PORTFOLIO_HTML = ROOT / "static" / "portfolio.html"
 LOOPBACK = {"127.0.0.1", "::1"}
 
-DESK = App(str(Path.home() / ".claude" / "skills"), str(REPO_ROOT))
+DESK = App(str(trader_bridge.SKILLS_DIR), str(REPO_ROOT))
 ENABLED = {"us": True, "in": True}
 
 
@@ -98,7 +100,41 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _https(self) -> bool:
+        return self.headers.get("X-Forwarded-Proto", "") == "https"
+
+    def _client_ip(self) -> str:
+        # Behind Caddy on this machine, the real address is in X-Forwarded-For.
+        if self.client_address[0] in LOOPBACK and self.headers.get("X-Forwarded-For"):
+            return self.headers["X-Forwarded-For"].split(",")[0].strip()
+        return self.client_address[0]
+
+    def _redirect(self, to: str, cookie: str | None = None) -> None:
+        self.send_response(303)
+        self.send_header("Location", to)
+        self.send_header("Cache-Control", "no-store")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _logged_in(self) -> bool:
+        return not web_auth.enabled() or web_auth.token_valid(web_auth.cookie_token(self.headers.get("Cookie")))
+
+    def _gate(self, path: str) -> bool:
+        """With the server login on, everything but the login page needs the session cookie."""
+        if self._logged_in():
+            return True
+        if "/api/" in path or self.command == "POST":
+            self._send(401, {"error": "Log in again: http(s)://<this server>/login"})
+        else:
+            self._redirect("/login")
+        return False
+
     def _tools_allowed(self) -> bool:
+        # Logged-in users on the server may use them; otherwise they only answer on this PC.
+        if web_auth.enabled():
+            return True
         # Trader tools run programs and write files: this PC only, and only via its own address.
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
         if self.client_address[0] in LOOPBACK and host in ("127.0.0.1", "localhost"):
@@ -109,11 +145,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         url = urlparse(self.path)
         path = url.path
+        if path == "/login" and web_auth.enabled():
+            if self._logged_in():
+                return self._redirect("/")
+            return self._send(200, web_auth.login_page(), "text/html; charset=utf-8")
+        if path == "/logout":
+            return self._redirect("/login" if web_auth.enabled() else "/", web_auth.clear_cookie(self._https()))
+        if not self._gate(path):
+            return
         if path in ("/", "/index.html"):
             return self._send(200, APP_HTML.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/apps":
-            return self._send(200, {"us": ENABLED["us"], "in": ENABLED["in"],
-                                    "tools": self.client_address[0] in LOOPBACK})
+            return self._send(200, {"us": ENABLED["us"], "in": ENABLED["in"], "auth": web_auth.enabled(),
+                                    "tools": web_auth.enabled() or self.client_address[0] in LOOPBACK})
 
         if path.startswith("/us/") and ENABLED["us"]:
             sub = path[len("/us"):]
@@ -184,6 +228,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
+        if path == "/login" and web_auth.enabled():
+            ip = self._client_ip()
+            if web_auth.locked_out(ip):
+                return self._send(429, web_auth.login_page("Too many wrong tries. Wait 15 minutes."), "text/html; charset=utf-8")
+            n = int(self.headers.get("Content-Length") or 0)
+            form = parse_qs(self.rfile.read(min(n, 4096)).decode("utf-8", "replace"))
+            if web_auth.verify_password((form.get("password") or [""])[0]):
+                web_auth.note_success(ip)
+                return self._redirect("/", web_auth.set_cookie(web_auth.make_token(), self._https()))
+            web_auth.note_failure(ip)
+            return self._send(401, web_auth.login_page("Wrong password."), "text/html; charset=utf-8")
+        if not self._gate(path):
+            return
         if path == "/us/api/scan" and ENABLED["us"]:
             us.WAKE.set()
             return self._send(200, {"ok": True})
@@ -250,7 +307,20 @@ def main() -> None:
     p.add_argument("--qty", type=int, default=10, help="US paper shares per new Buy/Sell")
     p.add_argument("--no-us", action="store_true", help="Skip the US board")
     p.add_argument("--no-india", action="store_true", help="Skip the India board")
+    p.add_argument("--hash-password", action="store_true",
+                   help="Ask for a password and print TRADING_APP_PASSWORD_HASH for the server login, then exit")
     args = p.parse_args()
+
+    if args.hash_password:
+        import getpass
+
+        first = getpass.getpass("New app password: ")
+        if len(first) < 10:
+            raise SystemExit("Use at least 10 characters.")
+        if getpass.getpass("Same password again: ") != first:
+            raise SystemExit("The two passwords differ.")
+        print(web_auth.hash_password(first))
+        return
 
     interval = max(1, args.interval)
     ENABLED["us"], ENABLED["in"] = not args.no_us, not args.no_india
@@ -262,6 +332,7 @@ def main() -> None:
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Trading app on this PC: http://127.0.0.1:{args.port}")
+    print(f"Login: {'ON (server mode)' if web_auth.enabled() else 'off (PC mode: tools and portfolio on this PC only)'}")
     lan = us._lan_ip()
     if lan and args.host != "127.0.0.1":
         print(f"Boards on your phone (same Wi-Fi): http://{lan}:{args.port}")
