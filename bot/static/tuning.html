@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Tuning Report</title>
+<style>
+  :root { --bg: #0f1115; --panel: #161a21; --ink: #e8eaed; --muted: #9aa0a6; --line: #262b33;
+          --up: #3ddc97; --down: #ff6b6b; --warn: #f4c95d; --accent: #3ddc97; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 18px 20px 48px; max-width: 1100px; margin: 0 auto; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 8px 16px; background: var(--accent); color: #08130e;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; }
+  .verdict { border-left: 4px solid var(--muted); }
+  .verdict.adopt { border-left-color: var(--up); } .verdict.keep { border-left-color: var(--warn); }
+  .verdict .big { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid2 > * { min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); } .chg { color: var(--warn); font-weight: 600; }
+  .note { color: var(--muted); font-size: 13px; }
+  .err { color: var(--down); margin-bottom: 12px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } main { padding: 14px 16px 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div>
+      <h1>Bot tuning report</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </div>
+    <div class="actions">
+      <button id="approve" onclick="approve()" disabled>Approve suggested settings</button>
+      <button id="revert" class="ghost" onclick="revert()" hidden>Back to original settings</button>
+      <button id="run" class="ghost" onclick="runNow()">Run now</button>
+    </div>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="card verdict" id="verdict"></div>
+  <div class="card"><h2>Current vs suggested: days the settings were tuned on (train) and newer days they never saw (test)</h2><div id="compare"></div></div>
+  <div class="card"><h2>Settings</h2><div id="settings"></div></div>
+  <div class="grid2">
+    <div class="card"><h2>Current settings, by stock (whole window)</h2><div id="by-symbol"></div></div>
+    <div class="card"><h2>Current settings, by New York time</h2><div id="by-hour"></div></div>
+  </div>
+  <p class="note">Every half hour of the last ~3 weeks is replayed with the bot's own rules, using only data available at that
+    moment; each call is graded on the next 30 minutes of 1-minute bars, after 0.02% costs per side. Settings are chosen on the
+    older days and judged on the newest days only. The aim is profit after costs, not win rate: a 90% win rate can still lose
+    money if the losses are bigger than the wins. A few weeks of data is a small sample; past results do not guarantee future ones.
+    Nothing changes in the live bot until you approve. Not financial advice.</p>
+</main>
+<script>
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const pct = (v, d = 3) => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+  const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+  const NAMES = {
+    threshold: ["Score needed for a call", v => `±${v}`],
+    direction: ["Direction", v => ({both: "buy and sell", long: "buy only", short: "sell only"})[v] || v],
+    stop_atr: ["Stop distance", v => `${v}× ATR`],
+    target_atr: ["Target distance", v => `${v}× ATR`],
+    max_target_pct: ["Target cap", v => `${(v * 100).toFixed(2)}%`],
+    skip_open: ["Skip 10:00 call", v => v ? "yes" : "no"],
+    drop: ["Indicator left out", v => v || "none"],
+  };
+  let data = null;
+
+  function statRows(blocks) {
+    const rows = [
+      ["Trades", s => s.trades],
+      ["Win rate (after costs)", s => s.win_rate == null ? "—" : s.win_rate + "%"],
+      ["Avg profit per trade", s => `<span class="${cls(s.avg_net_pct)}">${pct(s.avg_net_pct)}</span>`],
+      ["Total of all trades", s => `<span class="${cls(s.total_net_pct)}">${pct(s.total_net_pct, 2)}</span>`],
+      ["Gains ÷ losses", s => s.profit_factor ?? "—"],
+      ["Targets / stops hit", s => `${s.targets} / ${s.stops}`],
+    ];
+    return `<table><tr><th></th>${blocks.map(b => `<th class="n">${b[0]}</th>`).join("")}</tr>${
+      rows.map(([label, f]) => `<tr><td>${label}</td>${blocks.map(b => `<td class="n">${b[1] ? f(b[1]) : "—"}</td>`).join("")}</tr>`).join("")}</table>`;
+  }
+
+  function groupTable(groups, label) {
+    const keys = Object.keys(groups || {});
+    if (!keys.length) return '<p class="muted">No trades.</p>';
+    return `<table><tr><th>${label}</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg / trade</th></tr>${
+      keys.map(k => { const s = groups[k]; return `<tr><td>${esc(k)}</td><td class="n">${s.trades}</td>
+        <td class="n">${s.win_rate ?? "—"}%</td><td class="n ${cls(s.avg_net_pct)}">${pct(s.avg_net_pct)}</td></tr>`; }).join("")}</table>`;
+  }
+
+  function render() {
+    const r = data.report, st = data.status, ap = data.approved;
+    document.getElementById("revert").hidden = !ap;
+    document.getElementById("run").disabled = st.running;
+    document.getElementById("run").textContent = st.running ? "Running… (a few minutes)" : "Run now";
+    document.getElementById("err").textContent = st.error ? "Last run failed: " + st.error : "";
+    if (!r) {
+      document.getElementById("sub").textContent = st.running ? "Building the first report…" : "No report yet. It runs after each US close, or press Run now.";
+      return;
+    }
+    document.getElementById("sub").textContent =
+      `Built ${r.generated_ist} · ${r.symbols.length} stocks · ${r.decision_points} replayed decisions · ${r.combinations_tried} setting combinations · ` +
+      `train ${r.train_days[0]} → ${r.train_days.at(-1)}, test ${r.test_days[0]} → ${r.test_days.at(-1)}` +
+      (ap ? ` · live bot uses settings approved ${new Date(ap.approved_at).toLocaleString()}` : " · live bot uses its original settings");
+    const v = r.verdict;
+    const box = document.getElementById("verdict");
+    box.className = "card verdict " + (v.adopt ? "adopt" : "keep");
+    box.innerHTML = `<div class="big">${v.adopt ? "Suggested change: worth approving" : "Keep the current settings"}</div><div>${esc(v.reason)}</div>`;
+    document.getElementById("approve").disabled = !v.adopt;
+
+    const c = r.current, s = r.suggested;
+    document.getElementById("compare").innerHTML = statRows([
+      ["Current · train", c.train], ["Current · test", c.test],
+      ["Suggested · train", s && s.train], ["Suggested · test", s && s.test],
+    ]);
+    document.getElementById("settings").innerHTML = `<table><tr><th>Setting</th><th>Current</th><th>Suggested</th></tr>${
+      Object.keys(NAMES).map(k => { const [label, f] = NAMES[k]; const cur = f(c.params[k]); const sug = s ? f(s.params[k]) : "—";
+        return `<tr><td>${label}</td><td>${esc(cur)}</td><td class="${s && cur !== sug ? "chg" : ""}">${esc(sug)}</td></tr>`; }).join("")}</table>`;
+    document.getElementById("by-symbol").innerHTML = groupTable(r.current_by_symbol, "Stock");
+    document.getElementById("by-hour").innerHTML = groupTable(r.current_by_hour, "Time (NY)");
+  }
+
+  async function load() {
+    try { data = await fetch("api/report", { cache: "no-store" }).then(r => r.json()); render(); }
+    catch (e) { document.getElementById("err").textContent = e.message; }
+  }
+  async function post(path) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    return j;
+  }
+  async function runNow() { try { await post("api/run"); } catch (e) { document.getElementById("err").textContent = e.message; } load(); }
+  async function approve() {
+    if (!confirm("Use the suggested settings in the live US bot from its next scan? You can go back at any time.")) return;
+    try { await post("api/approve"); } catch (e) { document.getElementById("err").textContent = e.message; } load();
+  }
+  async function revert() {
+    if (!confirm("Go back to the bot's original settings?")) return;
+    try { await post("api/revert"); } catch (e) { document.getElementById("err").textContent = e.message; } load();
+  }
+  load();
+  setInterval(load, 20000);
+</script>
+</body>
+</html>

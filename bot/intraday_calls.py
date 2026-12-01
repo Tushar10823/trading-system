@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import nyse_calendar
+import tuning
 from indicators import evaluate_all
 from market_data import fetch_intraday_bars
 from signal_engine import combine_labels
@@ -79,21 +80,30 @@ def minutes_to_close() -> int:
     return nyse_calendar.minutes_to_close()
 
 
-def score_frame(df: pd.DataFrame) -> dict[str, Any]:
-    """Score using indicator labels, with intraday thresholds."""
+def score_frame(df: pd.DataFrame, p: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Score using indicator labels, with intraday thresholds.
+
+    p: tuned US settings (tuning.py); None keeps the original thresholds (the NSE board).
+    """
     results = evaluate_all(df)
     # Temporarily reuse combiner math, then re-threshold for intraday
     combined = combine_labels(results)
     score = float(combined["score"])
-    if score >= INTRADAY_BUY_THRESHOLD:
+    buy_th, sell_th = INTRADAY_BUY_THRESHOLD, INTRADAY_SELL_THRESHOLD
+    if p:
+        buy_th, sell_th = p["threshold"], -p["threshold"]
+        if p.get("drop"):
+            score -= sum(c["points"] for c in combined["contributions"] if c["indicator"] == p["drop"])
+            combined["score"] = round(score, 2)
+    if score >= buy_th:
         signal = "BUY"
-    elif score <= INTRADAY_SELL_THRESHOLD:
+    elif score <= sell_th:
         signal = "SELL"
     else:
         signal = "HOLD"
     combined["signal"] = signal
-    combined["buy_threshold"] = INTRADAY_BUY_THRESHOLD
-    combined["sell_threshold"] = INTRADAY_SELL_THRESHOLD
+    combined["buy_threshold"] = buy_th
+    combined["sell_threshold"] = sell_th
     combined["indicators"] = results
     return combined
 
@@ -186,8 +196,9 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
     df5 = fetch_intraday_bars(symbol, minutes=5, lookback_days=10, min_bars=40)
     price = float(df30["close"].iloc[-1])
 
-    primary = score_frame(df30)
-    confirm = score_frame(df5)
+    p = tuning.current()  # approved settings from the daily tuning report, else the originals
+    primary = score_frame(df30, p)
+    confirm = score_frame(df5, p)
     action, note = decide_call(primary, confirm)
     if symbol.upper() in WHIPPY_SYMBOLS:
         if action == "SELL" and (
@@ -206,8 +217,15 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
                 f"blocked weak long {symbol.upper()}: need 30m and 5m score "
                 f">= {STRONG_BUY_SCORE:g}"
             )
+    if (p["direction"] == "long" and action == "SELL") or (p["direction"] == "short" and action == "BUY"):
+        note = f"tuned: {p['direction']} calls only"
+        action = "HOLD"
+    now_ny = datetime.now(ET)
+    if p["skip_open"] and action in ("BUY", "SELL") and (now_ny.hour, now_ny.minute) < (10, 30):
+        note = "tuned: no new calls before 10:30 New York"
+        action = "HOLD"
     atr = atr_value(df30)
-    stop_pct, target_pct = sl_tp_pct(price, atr, symbol)
+    stop_pct, target_pct = tuning.sl_tp(price, atr, symbol, p)
     plan = trade_plan(action, price, stop_pct, target_pct)
 
     mtc = minutes_to_close()

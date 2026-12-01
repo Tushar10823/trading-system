@@ -34,6 +34,7 @@ APP_HTML = ROOT / "static" / "app.html"
 DESK_HTML = ROOT / "trader_desk" / "index.html"
 SCORECARD_HTML = ROOT / "static" / "scorecard.html"
 PORTFOLIO_HTML = ROOT / "static" / "portfolio.html"
+TUNING_HTML = ROOT / "static" / "tuning.html"
 LOOPBACK = {"127.0.0.1", "::1"}
 
 DESK = App(str(trader_bridge.SKILLS_DIR), str(REPO_ROOT))
@@ -66,6 +67,45 @@ def sim_fill_loop() -> None:
         except Exception as exc:  # noqa: BLE001
             print(f"  SIM fill check failed: {exc}", flush=True)
         time.sleep(60)
+
+
+TUNING: dict[str, Any] = {"running": False, "error": "", "started_at": ""}
+
+
+def run_tuning() -> None:
+    """Build a tuning report now unless one is already being built."""
+    if TUNING["running"]:
+        return
+    TUNING.update(running=True, error="", started_at=time.strftime("%Y-%m-%d %H:%M"))
+    try:
+        import tuner
+
+        tuner.run(log=lambda line: print(f"  TUNING {line}", flush=True))
+    except Exception as exc:  # noqa: BLE001
+        TUNING["error"] = str(exc)
+        print(f"  TUNING failed: {exc}", flush=True)
+    finally:
+        TUNING["running"] = False
+
+
+def tuning_loop() -> None:
+    """Once per trading day, 30 minutes after the NYSE close, rebuild the tuning report."""
+    from datetime import datetime, timedelta
+
+    import nyse_calendar
+    import tuner
+
+    while True:
+        try:
+            now = datetime.now(nyse_calendar.ET)
+            hours = nyse_calendar.session(now.date())
+            last = tuner.last_report()
+            done_today = bool(last) and datetime.fromisoformat(last["generated_at"]).astimezone(nyse_calendar.ET).date() == now.date()
+            if hours and not done_today and now >= datetime.combine(now.date(), hours[1], nyse_calendar.ET) + timedelta(minutes=30):
+                run_tuning()
+        except Exception as exc:  # noqa: BLE001
+            print(f"  TUNING schedule check failed: {exc}", flush=True)
+        time.sleep(600)
 
 
 def start_india(interval: int) -> None:
@@ -202,6 +242,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "unknown source"})
                 return self._send(200, portfolio_sync.last_snapshot(source) or {})
 
+        if path.startswith("/tuning/"):
+            if not self._tools_allowed():
+                return
+            sub = path[len("/tuning"):]
+            if sub in ("/", "/index.html"):
+                return self._send(200, TUNING_HTML.read_bytes(), "text/html; charset=utf-8")
+            if sub == "/api/report":
+                import tuner
+                import tuning
+
+                return self._send(200, {"report": tuner.last_report(), "approved": tuning.approved_info(),
+                                        "defaults": tuning.DEFAULTS, "status": TUNING})
+
         if path.startswith("/tools/"):
             if not self._tools_allowed():
                 return
@@ -247,6 +300,29 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/in/api/scan" and ENABLED["in"]:
             india.WAKE.set()
             return self._send(200, {"ok": True})
+
+        if path in ("/tuning/api/run", "/tuning/api/approve", "/tuning/api/revert"):
+            if not self._tools_allowed():
+                return
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._send(415, {"error": "JSON only"})
+            import tuner
+            import tuning
+
+            if path.endswith("/run"):
+                if TUNING["running"]:
+                    return self._send(409, {"error": "A tuning report is already being built."})
+                threading.Thread(target=run_tuning, daemon=True).start()
+                return self._send(200, {"ok": True, "status": "started"})
+            if path.endswith("/revert"):
+                tuning.revert()
+                return self._send(200, {"ok": True, "approved": None})
+            report = tuner.last_report()
+            suggested = (report or {}).get("suggested")
+            if not suggested or not (report.get("verdict") or {}).get("adopt"):
+                return self._send(409, {"error": "The latest report does not recommend a change, so there is nothing to approve."})
+            doc = tuning.approve(suggested["params"], note=f"from the tuning report of {report['generated_ist']}")
+            return self._send(200, {"ok": True, "approved": doc})
 
         if path in ("/portfolio/api/refresh", "/portfolio/api/buy-proposed"):
             if not self._tools_allowed():
@@ -329,6 +405,8 @@ def main() -> None:
     if ENABLED["in"]:
         start_india(interval)
     threading.Thread(target=sim_fill_loop, daemon=True).start()
+    if ENABLED["us"]:
+        threading.Thread(target=tuning_loop, daemon=True).start()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Trading app on this PC: http://127.0.0.1:{args.port}")
