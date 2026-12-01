@@ -209,6 +209,12 @@ def run_scan(top_n: int, interval_min: int) -> None:
         calls = result.get("calls") or []
         if calls:
             log_calls(calls)
+        try:
+            import call_scorecard
+
+            print(f"  {call_scorecard.update(calls)}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  scorecard skipped: {exc}")
 
         new_adds: list[str] = []
         for c in calls:

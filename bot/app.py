@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent
 APP_HTML = ROOT / "static" / "app.html"
 DESK_HTML = ROOT / "trader_desk" / "index.html"
+SCORECARD_HTML = ROOT / "static" / "scorecard.html"
 LOOPBACK = {"127.0.0.1", "::1"}
 
 DESK = App(str(Path.home() / ".claude" / "skills"), str(REPO_ROOT))
@@ -109,6 +110,12 @@ class Handler(BaseHTTPRequestHandler):
                 from internal_paper import refresh_mtm
 
                 return self._send(200, refresh_mtm({}))
+            if sub == "/api/scorecard":
+                import call_scorecard
+
+                return self._send(200, call_scorecard.summary())
+            if sub in ("/scorecard", "/scorecard/"):
+                return self._send(200, SCORECARD_HTML.read_bytes(), "text/html; charset=utf-8")
 
         if path.startswith("/in/") and ENABLED["in"]:
             sub = path[len("/in"):]

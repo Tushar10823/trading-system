@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Call Scorecard</title>
+<style>
+  :root { --bg: #0f1115; --panel: #161a21; --ink: #e8eaed; --muted: #9aa0a6; --line: #262b33;
+          --win: #3ddc97; --loss: #ff6b6b; --open: #f4c95d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 18px 20px 48px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; }
+  .card h2 { font-size: 14px; margin: 0 0 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid3 > * { min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  .win { color: var(--win); } .loss { color: var(--loss); } .open { color: var(--open); } .muted { color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { .grid3 { grid-template-columns: 1fr; } main { padding: 14px 16px 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>US call scorecard</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid3">
+    <div class="card"><h2>By stock</h2><div id="by-symbol"></div></div>
+    <div class="card"><h2>By side</h2><div id="by-side"></div></div>
+    <div class="card"><h2>By hour (New York)</h2><div id="by-hour"></div></div>
+  </div>
+  <div class="card"><h2>Recent calls</h2><div id="recent"></div></div>
+  <p class="note">A call wins if its target trades before its stop inside the 30-minute window, or if neither trades and the price
+    moved the called way by the end. A bar touching both counts as the stop. Moves are per share, before costs. Paper research only,
+    not financial advice. Treat the numbers as noise until there are 100+ graded calls.</p>
+</main>
+<script>
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(3) + "%";
+  const rate = s => s.win_rate == null ? "—" : s.win_rate + "%";
+
+  function table(groups, label) {
+    const keys = Object.keys(groups);
+    if (!keys.length) return '<p class="muted">No graded calls yet.</p>';
+    return `<table><tr><th>${label}</th><th class="n">Calls</th><th class="n">Win rate</th><th class="n">Avg move</th></tr>${
+      keys.map(k => { const s = groups[k];
+        return `<tr><td>${esc(k)}</td><td class="n">${s.calls}</td><td class="n">${rate(s)}</td>
+          <td class="n ${s.avg_move_pct > 0 ? "win" : s.avg_move_pct < 0 ? "loss" : ""}">${pct(s.avg_move_pct)}</td></tr>`; }).join("")}</table>`;
+  }
+
+  async function load() {
+    let d;
+    try { d = await fetch("../api/scorecard", { cache: "no-store" }).then(r => r.json()); }
+    catch (e) { document.getElementById("sub").textContent = "Could not load the scorecard: " + e.message; return; }
+    const o = d.overall;
+    document.getElementById("sub").textContent =
+      `Each BUY / SELL is graded ${d.window_min} minutes after the call. ${d.open} call(s) waiting to be graded.`;
+    document.getElementById("tiles").innerHTML = [
+      ["Graded calls", o.calls], ["Win rate", rate(o)], ["Targets hit", o.targets], ["Stops hit", o.stops],
+      ["Timed out", o.timeouts], ["Avg move / call", pct(o.avg_move_pct)],
+    ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    document.getElementById("by-symbol").innerHTML = table(d.by_symbol, "Stock");
+    document.getElementById("by-side").innerHTML = table(d.by_side, "Side");
+    document.getElementById("by-hour").innerHTML = table(d.by_hour_ny, "Hour");
+    document.getElementById("recent").innerHTML = d.recent.length ? `<table>
+      <tr><th>Called</th><th>Stock</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Outcome</th><th class="n">Exit</th><th class="n">Move</th></tr>${
+      d.recent.map(c => { const cls = c.status === "open" ? "open" : c.result === "win" ? "win" : c.result === "loss" ? "loss" : "muted";
+        const outcome = c.status === "open" ? "waiting" : c.status === "no_data" ? "no data" : `${c.status} · ${c.result}`;
+        return `<tr><td>${esc(c.called_ist)}</td><td>${esc(c.symbol)}</td><td>${esc(c.action)}</td>
+          <td class="n">${c.entry}</td><td class="n">${c.stop}</td><td class="n">${c.target}</td>
+          <td class="${cls}">${esc(outcome)}</td><td class="n">${c.exit ?? "—"}</td><td class="n ${cls}">${c.move_pct != null ? pct(c.move_pct) : "—"}</td></tr>`; }).join("")}</table>`
+      : '<p class="muted">No calls recorded yet. Calls are recorded only while the US market is open.</p>';
+  }
+  load();
+  setInterval(load, 60000);
+</script>
+</body>
+</html>

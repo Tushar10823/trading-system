@@ -46,6 +46,7 @@
 <script>
   const PAGES = [
     { id: "us", label: "US board", src: "/us/", state: "/us/api/state" },
+    { id: "score", label: "US scorecard", src: "/us/scorecard/", needs: "us" },
     { id: "in", label: "India board", src: "/in/", state: "/in/api/state" },
     { id: "tools", label: "Trader tools", src: "/tools/" },
   ];
@@ -75,7 +76,7 @@
   (async () => {
     let on = { us: true, in: true, tools: true };
     try { on = await fetch("/api/apps").then(r => r.json()); } catch (e) {}
-    shown = PAGES.filter(p => on[p.id]);
+    shown = PAGES.filter(p => on[p.needs || p.id]);
     document.getElementById("tabs").innerHTML = shown.map(p =>
       `<button id="tab-${p.id}" onclick="pick('${p.id}')">${p.state ? `<span class="dot" id="dot-${p.id}"></span>` : ""}${p.label}</button>`).join("");
     document.getElementById("frames").innerHTML = shown.map(p =>
