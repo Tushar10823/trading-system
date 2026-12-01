@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One-time setup of the trading app on an Oracle Cloud "Always Free" Ubuntu 24.04 machine.
+# One-time setup of the trading app on an Ubuntu 24.04 cloud machine:
+# Oracle Cloud Always Free (deploy/oracle/README.md) or Google Cloud e2-micro (deploy/gcp/README.md).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Tushar10823/trading-system/feat/unified-app/deploy/oracle/setup.sh -o setup.sh
 #   bash setup.sh
@@ -120,6 +121,7 @@ sudo systemctl restart trading-app
 
 say "Opening ports 80 and 443 on this machine"
 # Oracle's Ubuntu image ends INPUT with a REJECT rule: the new rules must go above it.
+# (Google Cloud's image has no such rule; there the rules are simply added and harmless.)
 for port in 443 80; do
   if ! sudo iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null; then
     reject_at="$(sudo iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')"
@@ -147,7 +149,8 @@ say "Done"
 cat <<EOF
   Open on your phone:  https://$HOST
   (The first visit can take a minute while Caddy gets the HTTPS certificate.
-   If it never loads, open ports 80 and 443 in Oracle's Security List: see deploy/oracle/README.md, step 3.)
+   If it never loads, ports 80 and 443 are closed in the cloud firewall:
+   Oracle: deploy/oracle/README.md step 3 · Google Cloud: deploy/gcp/README.md step 3.)
 
   Logs:    journalctl -u trading-app -f
   Update:  bash $APP_DIR/deploy/oracle/update.sh
