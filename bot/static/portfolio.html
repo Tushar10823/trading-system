@@ -80,7 +80,7 @@
     document.getElementById("buy").hidden = src !== "sim";
     document.getElementById("result").hidden = true;
     document.getElementById("note").textContent = NOTES[src] +
-      " Gains are before taxes. \"Same $ in SPY\" is what the money put into each stock would be worth had it gone into SPY at that day's close. Drift is how many points a holding is above (+) or below (−) its target in trader/targets.json. Not financial advice.";
+      " Gains are before taxes. \"Same $ in SPY\" is what the money put into each stock would be worth had it gone into SPY at that day's close. Weight and target are % of the whole account, cash included; the target is trader/targets.json after your cash buffer and per-stock cap, the same numbers Rebalance trades on. Drift is how many points a holding is above (+) or below (−) it; Rebalance acts at 5 points. Not financial advice.";
     load();
   }
 

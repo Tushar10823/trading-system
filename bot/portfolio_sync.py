@@ -110,11 +110,15 @@ def build_snapshot(
             "first_buy": min((l["date"] for l in lots if l["date"]), default=""),
             "spy_value": round(spy_value, 2) if spy_value is not None else None,
             "vs_spy": round(p["market_value"] - spy_value, 2) if spy_value is not None else None,
-            "target_pct": targets.get(sym),
         })
     invested = sum(r["value"] for r in rows)
+    # Weights and targets are % of the whole account (cash included), with the cash buffer
+    # and per-stock cap applied: the same numbers trader-rebalance trades on.
+    total = account["cash"] + invested
+    capped = capped_target_pcts(targets, total)
     for r in rows:
-        r["weight_pct"] = round(100 * r["value"] / invested, 2) if invested else None
+        r["target_pct"] = capped.get(r["ticker"])
+        r["weight_pct"] = round(100 * r["value"] / total, 2) if total else None
         r["drift_pts"] = round(r["weight_pct"] - r["target_pct"], 2) if r["target_pct"] is not None and r["weight_pct"] is not None else None
     cost = sum(r["cost"] for r in rows)
     pl = sum(r["pl"] for r in rows)
@@ -143,6 +147,38 @@ def build_snapshot(
         "targets_source": targets.get("_source", ""),
     }
     return portfolio, snapshot
+
+
+def _rebalance_module():
+    import importlib.util
+
+    import trader_bridge
+
+    path = trader_bridge.SKILLS_DIR / "trader-rebalance" / "rebalance.py"
+    spec = importlib.util.spec_from_file_location("trader_rebalance", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def capped_target_pcts(targets: dict[str, Any], total: float) -> dict[str, float]:
+    """Target % of the whole account per ticker, after the cash buffer and per-stock cap,
+    using trader-rebalance's own capped_targets(). Raw target weights if that can't run."""
+    weights = {k: float(v) for k, v in targets.items() if not k.startswith("_")}
+    if not weights or total <= 0:
+        return {}
+    try:
+        import trader_bridge
+
+        cfg = trader_bridge.load_config()
+        reb = _rebalance_module()
+        buf = total * float(cfg.get("cash_buffer_pct", 10)) / 100
+        cap = total * float(cfg.get("max_position_pct", 25)) / 100
+        dollars = reb.capped_targets(reb.parse_targets({"weights": [{"ticker": t, "weight": w} for t, w in weights.items()]}),
+                                     total - buf, cap)
+        return {t: round(100 * d / total, 2) for t, d in dollars.items()}
+    except Exception:  # noqa: BLE001
+        return {t: round(w, 2) for t, w in weights.items()}
 
 
 def _read_targets() -> dict[str, Any]:
