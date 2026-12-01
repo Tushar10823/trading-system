@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Portfolio</title>
+<style>
+  :root { --bg: #0f1115; --panel: #161a21; --ink: #e8eaed; --muted: #9aa0a6; --line: #262b33;
+          --up: #3ddc97; --down: #ff6b6b; --accent: #3ddc97; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 18px 20px 48px; max-width: 1150px; margin: 0 auto; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  button { border: 0; border-radius: 8px; padding: 8px 16px; background: var(--accent); color: #08130e;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .s { color: var(--muted); font-size: 12.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  tr.total td { font-weight: 700; border-bottom: 0; }
+  .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; }
+  .err { color: var(--down); margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div>
+      <h1>Paper portfolio</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </div>
+    <button id="refresh" onclick="refresh()">Refresh from Alpaca</button>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card" id="table"></div>
+  <p class="note">Read from your Alpaca <b>paper</b> account (read only: nothing is ever placed from this page). Gains are before
+    taxes. "Same $ in SPY" is what the money you put into each stock would be worth had it gone into SPY at that day's close
+    instead. Target weights come from trader/targets.json; drift is how many points a holding is above (+) or below (−) its
+    target. Positions placed by the bot's --us-auto-trade are in the same account and show here too. Not financial advice.</p>
+</main>
+<script>
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const money = v => v == null ? "—" : (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const signed = v => v == null ? "—" : (v > 0 ? "+" : "") + money(v);
+  const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+  const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+  const STALE_MS = 5 * 60 * 1000;
+
+  function render(s) {
+    if (!s || !s.as_of) {
+      document.getElementById("sub").textContent = "No snapshot yet. Press Refresh to read your Alpaca paper account.";
+      return;
+    }
+    const t = s.totals, a = s.account;
+    document.getElementById("sub").textContent =
+      `Alpaca paper account · as of ${s.as_of_ist} · ${s.positions.length} holding(s)`;
+    const dated = s.positions.filter(r => r.spy_value != null);
+    const spyDiff = dated.length ? dated.reduce((sum, r) => sum + r.value - r.spy_value, 0) : null;
+    const tiles = [
+      ["Invested now", money(t.value), `cost ${money(t.cost)}`],
+      ["Gain / loss", `<span class="${cls(t.pl)}">${signed(t.pl)}</span>`, `<span class="${cls(t.pl_pct)}">${pct(t.pl_pct)}</span>`],
+      ["Same $ in SPY", t.spy_value != null ? money(t.spy_value) : "—",
+        t.spy_pl_pct != null ? `SPY ${pct(t.spy_pl_pct)} vs yours ${pct(t.mine_pl_pct_same)}` : "needs dated buys"],
+      ["Ahead of SPY", spyDiff != null ? `<span class="${cls(spyDiff)}">${signed(spyDiff)}</span>` : "—", "on the dated holdings"],
+      ["Cash", money(a.cash), "uninvested"],
+      ["Account equity", money(a.equity), "cash + holdings"],
+    ];
+    document.getElementById("tiles").innerHTML = tiles.map(([k, v, sub]) =>
+      `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join("");
+
+    if (!s.positions.length) {
+      document.getElementById("table").innerHTML =
+        '<p class="muted">No open positions in the paper account yet. Place your buys in Alpaca, then press Refresh.</p>';
+      return;
+    }
+    const rows = s.positions.map(r => `<tr>
+      <td><b>${esc(r.ticker)}</b></td>
+      <td class="n">${r.shares.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
+      <td class="n">${money(r.avg_cost)}</td><td class="n">${money(r.price)}</td>
+      <td class="n">${money(r.cost)}</td><td class="n">${money(r.value)}</td>
+      <td class="n ${cls(r.pl)}">${signed(r.pl)}</td><td class="n ${cls(r.pl_pct)}">${pct(r.pl_pct)}</td>
+      <td class="n">${r.weight_pct != null ? r.weight_pct.toFixed(1) + "%" : "—"}</td>
+      <td class="n muted">${r.target_pct != null ? r.target_pct.toFixed(1) + "%" : "—"}</td>
+      <td class="n ${r.drift_pts != null && Math.abs(r.drift_pts) >= 5 ? "down" : ""}">${r.drift_pts != null ? (r.drift_pts > 0 ? "+" : "") + r.drift_pts.toFixed(1) : "—"}</td>
+      <td class="n">${money(r.spy_value)}</td>
+      <td class="n ${cls(r.vs_spy)}">${signed(r.vs_spy)}</td>
+      <td class="muted">${esc(r.first_buy || "—")}</td></tr>`).join("");
+    document.getElementById("table").innerHTML = `<table>
+      <tr><th>Stock</th><th class="n">Shares</th><th class="n">Avg cost</th><th class="n">Price</th><th class="n">Cost</th>
+        <th class="n">Value</th><th class="n">Gain / loss</th><th class="n">%</th><th class="n">Weight</th><th class="n">Target</th>
+        <th class="n">Drift</th><th class="n">Same $ in SPY</th><th class="n">vs SPY</th><th>First buy</th></tr>
+      ${rows}
+      <tr class="total"><td>Total</td><td></td><td></td><td></td><td class="n">${money(t.cost)}</td><td class="n">${money(t.value)}</td>
+        <td class="n ${cls(t.pl)}">${signed(t.pl)}</td><td class="n ${cls(t.pl_pct)}">${pct(t.pl_pct)}</td>
+        <td></td><td></td><td></td><td class="n">${money(t.spy_value)}</td><td></td><td></td></tr></table>`;
+  }
+
+  async function refresh() {
+    const btn = document.getElementById("refresh"), err = document.getElementById("err");
+    btn.disabled = true; btn.textContent = "Reading Alpaca…"; err.textContent = "";
+    try {
+      const r = await fetch("api/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      render(j);
+    } catch (e) { err.textContent = e.message; }
+    btn.disabled = false; btn.textContent = "Refresh from Alpaca";
+  }
+
+  (async () => {
+    let s = null;
+    try { s = await fetch("api/snapshot", { cache: "no-store" }).then(r => r.json()); } catch (e) {}
+    render(s);
+    if (!s || !s.as_of || Date.now() - new Date(s.as_of).getTime() > STALE_MS) refresh();
+    setInterval(refresh, STALE_MS);
+  })();
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ REPO_ROOT = ROOT.parent
 APP_HTML = ROOT / "static" / "app.html"
 DESK_HTML = ROOT / "trader_desk" / "index.html"
 SCORECARD_HTML = ROOT / "static" / "scorecard.html"
+PORTFOLIO_HTML = ROOT / "static" / "portfolio.html"
 LOOPBACK = {"127.0.0.1", "::1"}
 
 DESK = App(str(Path.home() / ".claude" / "skills"), str(REPO_ROOT))
@@ -128,6 +129,18 @@ class Handler(BaseHTTPRequestHandler):
 
                 return self._send(200, refresh_mtm({}))
 
+        if path.startswith("/portfolio/"):
+            # Account balances and holdings: this PC only, like the tools.
+            if not self._tools_allowed():
+                return
+            sub = path[len("/portfolio"):]
+            if sub in ("/", "/index.html"):
+                return self._send(200, PORTFOLIO_HTML.read_bytes(), "text/html; charset=utf-8")
+            if sub == "/api/snapshot":
+                import portfolio_sync
+
+                return self._send(200, portfolio_sync.last_snapshot() or {})
+
         if path.startswith("/tools/"):
             if not self._tools_allowed():
                 return
@@ -160,6 +173,18 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/in/api/scan" and ENABLED["in"]:
             india.WAKE.set()
             return self._send(200, {"ok": True})
+
+        if path == "/portfolio/api/refresh":
+            if not self._tools_allowed():
+                return
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._send(415, {"error": "JSON only"})
+            try:
+                import portfolio_sync
+
+                return self._send(200, portfolio_sync.sync())
+            except Exception as exc:  # noqa: BLE001
+                return self._send(502, {"error": f"Could not read the Alpaca paper account: {exc}"})
 
         if path.startswith("/tools/api/"):
             if not self._tools_allowed():
