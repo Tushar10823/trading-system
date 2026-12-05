@@ -1,0 +1,936 @@
+{
+  "status": "idle",
+  "scanned_at": "2026-12-06 03:12 IST",
+  "next_scan_at": "2026-12-06T03:42:03.247528+05:30",
+  "interval_min": 30,
+  "watchlist": [
+    "AAPL",
+    "MSTR",
+    "SMCI",
+    "INTC",
+    "CRM",
+    "PLTR",
+    "AVGO",
+    "AMD",
+    "COIN",
+    "TSLA",
+    "NFLX",
+    "AMZN",
+    "GOOGL",
+    "BABA",
+    "META",
+    "NVDA",
+    "MSFT"
+  ],
+  "added": {
+    "AAPL": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 345.71,
+      "stop": 346.73,
+      "target": 344.54,
+      "wait_until": "03:41 IST"
+    },
+    "MSTR": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 64.05,
+      "stop": 64.31,
+      "target": 63.79,
+      "wait_until": "03:41 IST"
+    },
+    "SMCI": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 24.4,
+      "stop": 24.5,
+      "target": 24.3,
+      "wait_until": "03:42 IST"
+    },
+    "INTC": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 58.23,
+      "stop": 58.46,
+      "target": 58.0,
+      "wait_until": "03:42 IST"
+    },
+    "CRM": {
+      "reason": "BUY",
+      "at": "2026-12-04 12:57 IST",
+      "entry": 182.86,
+      "stop": 182.13,
+      "target": 183.59,
+      "wait_until": "13:27 IST"
+    },
+    "PLTR": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 178.95,
+      "stop": 179.67,
+      "target": 178.23,
+      "wait_until": "22:15 IST"
+    },
+    "AVGO": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 315.84,
+      "stop": 317.1,
+      "target": 314.58,
+      "wait_until": "22:15 IST"
+    },
+    "AMD": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 449.48,
+      "stop": 451.28,
+      "target": 447.68,
+      "wait_until": "03:42 IST"
+    },
+    "COIN": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 93.67,
+      "stop": 94.04,
+      "target": 93.3,
+      "wait_until": "22:15 IST"
+    },
+    "TSLA": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 411.0,
+      "stop": 412.64,
+      "target": 409.36,
+      "wait_until": "03:41 IST"
+    },
+    "NFLX": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 57.99,
+      "stop": 58.22,
+      "target": 57.76,
+      "wait_until": "03:41 IST"
+    },
+    "AMZN": {
+      "reason": "BUY",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 254.41,
+      "stop": 253.39,
+      "target": 255.43,
+      "wait_until": "03:41 IST"
+    },
+    "GOOGL": {
+      "reason": "SELL",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 285.22,
+      "stop": 286.36,
+      "target": 284.08,
+      "wait_until": "03:41 IST"
+    },
+    "BABA": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 85.8,
+      "stop": 86.1,
+      "target": 85.46,
+      "wait_until": "22:15 IST"
+    },
+    "META": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 632.8,
+      "stop": 635.33,
+      "target": 630.27,
+      "wait_until": "22:15 IST"
+    },
+    "NVDA": {
+      "reason": "SELL",
+      "at": "2026-12-04 21:45 IST",
+      "entry": 137.94,
+      "stop": 138.49,
+      "target": 137.39,
+      "wait_until": "22:15 IST"
+    },
+    "MSFT": {
+      "reason": "BUY",
+      "at": "2026-12-06 03:12 IST",
+      "entry": 450.2,
+      "stop": 448.4,
+      "target": 452.0,
+      "wait_until": "03:41 IST"
+    }
+  },
+  "calls": [
+    {
+      "symbol": "AAPL",
+      "price": 345.71,
+      "action": "SELL",
+      "entry": 345.71,
+      "stop": 346.73,
+      "target": 344.54,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "TSLA",
+      "price": 411.0,
+      "action": "SELL",
+      "entry": 411.0,
+      "stop": 412.64,
+      "target": 409.36,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "NFLX",
+      "price": 57.99,
+      "action": "SELL",
+      "entry": 57.99,
+      "stop": 58.22,
+      "target": 57.76,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "AMZN",
+      "price": 254.41,
+      "action": "BUY",
+      "entry": 254.41,
+      "stop": 253.39,
+      "target": 255.43,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "GOOGL",
+      "price": 285.22,
+      "action": "SELL",
+      "entry": 285.22,
+      "stop": 286.36,
+      "target": 284.08,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "BABA",
+      "price": 85.38,
+      "action": "HOLD",
+      "entry": 85.38,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "MSFT",
+      "price": 450.2,
+      "action": "BUY",
+      "entry": 450.2,
+      "stop": 448.4,
+      "target": 452.0,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "MSTR",
+      "price": 64.05,
+      "action": "SELL",
+      "entry": 64.05,
+      "stop": 64.31,
+      "target": 63.79,
+      "wait_min": 30,
+      "wait_until": "03:41 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "COIN",
+      "price": 91.32,
+      "action": "HOLD",
+      "entry": 91.32,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "BUY",
+      "signal_5m": "SELL",
+      "confidence": "blocked: 30m BUY vs 5m SELL",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "SMCI",
+      "price": 24.4,
+      "action": "SELL",
+      "entry": 24.4,
+      "stop": 24.5,
+      "target": 24.3,
+      "wait_min": 30,
+      "wait_until": "03:42 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "CRM",
+      "price": 180.0,
+      "action": "HOLD",
+      "entry": 180.0,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "AVGO",
+      "price": 317.05,
+      "action": "HOLD",
+      "entry": 317.05,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "INTC",
+      "price": 58.23,
+      "action": "SELL",
+      "entry": 58.23,
+      "stop": 58.46,
+      "target": 58.0,
+      "wait_min": 30,
+      "wait_until": "03:42 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "NVDA",
+      "price": 136.52,
+      "action": "HOLD",
+      "entry": 136.52,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "HOLD",
+      "signal_5m": "SELL",
+      "confidence": "5m not decisive",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "META",
+      "price": 625.79,
+      "action": "HOLD",
+      "entry": 625.79,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "PLTR",
+      "price": 177.95,
+      "action": "HOLD",
+      "entry": 177.95,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "headline": "",
+      "auto_added": true
+    },
+    {
+      "symbol": "AMD",
+      "price": 449.48,
+      "action": "SELL",
+      "entry": 449.48,
+      "stop": 451.28,
+      "target": 447.68,
+      "wait_min": 30,
+      "wait_until": "03:42 IST",
+      "signal_30m": "SELL",
+      "signal_5m": "SELL",
+      "confidence": "SELL confirmed: 30m+5m (short)",
+      "headline": "",
+      "auto_added": true
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "WRONG/STOP  META BUY invalidated \u2014 price 627.4 hit stop 643.78"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "NEW         EXIT NFLX @ 59.72 | stop - | target -"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "NEW         BUY BABA @ 87.26 | stop 86.94 | target 87.61"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "NEW         BUY COIN @ 97.41 | stop 97.02 | target 97.8"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "NEW         BUY AVGO @ 344.11 | stop 342.73 | target 345.49"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER STOP long 10 AMZN @ 258.72 P&L $-34.30 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER TARGET short 10 AAPL @ 346.83 P&L $41.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER STOP long 10 MSFT @ 467.13 P&L $-95.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER STOP short 10 CRM @ 182.86 P&L $-71.30 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER STOP short 10 AMD @ 493.14 P&L $-352.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER TARGET short 10 NVDA @ 150.50 P&L $11.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER STOP long 10 META @ 627.40 P&L $-189.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 AAPL @ 346.83 SL 345.57 TP 348.22"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 CRM @ 182.86 SL 182.13 TP 183.59"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 COIN @ 97.41 SL 97.02 TP 97.8"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 SMCI @ 25.95 SL 25.84 TP 26.05"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 NVDA @ 150.50 SL 149.9 TP 151.1"
+    },
+    {
+      "at": "2026-12-04 12:57 IST",
+      "text": "PAPER BUY 10 AVGO @ 344.11 SL 342.73 TP 345.49"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "FLIP        AAPL BUY -> SELL @ 347.92 (was BUY entry 346.83)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "FLIP        NFLX EXIT -> SELL @ 59.37 (was EXIT entry 59.72)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "WRONG/STOP  BABA BUY invalidated \u2014 price 85.8 hit stop 86.94"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "FLIP        META EXIT -> SELL @ 632.8 (was EXIT entry 627.4)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "FLIP        MSTR EXIT -> SELL @ 66.84 (was EXIT entry 72.86)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "TARGET HIT  CRM BUY worked \u2014 price 187.16 reached target 183.59"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "WRONG/STOP  COIN BUY invalidated \u2014 price 93.67 hit stop 97.02"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "WRONG/STOP  SMCI BUY invalidated \u2014 price 24.35 hit stop 25.84"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "WRONG/STOP  NVDA BUY invalidated \u2014 price 137.94 hit stop 149.9"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "WRONG/STOP  AVGO BUY invalidated \u2014 price 315.84 hit stop 342.73"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "TARGET HIT  TSLA SELL worked \u2014 price 412.16 reached target 423.64"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL AMZN @ 254.19 | stop 255.21 | target 253.17"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL GOOGL @ 287.59 | stop 288.74 | target 286.44"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL MSFT @ 452.57 | stop 454.38 | target 450.76"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL AMD @ 446.34 | stop 448.13 | target 444.55"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL INTC @ 58.52 | stop 58.75 | target 58.29"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "NEW         SELL PLTR @ 178.95 | stop 179.67 | target 178.23"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER TARGET short 10 TSLA @ 412.16 P&L $121.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER TARGET long 10 CRM @ 187.16 P&L $43.00 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER STOP long 10 COIN @ 93.67 P&L $-37.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER STOP long 10 SMCI @ 24.35 P&L $-16.00 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER STOP long 10 NVDA @ 137.94 P&L $-125.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER STOP long 10 AVGO @ 315.84 P&L $-282.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL long 10 AAPL @ 347.92 P&L $10.90 (10 sh)"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 AAPL @ 347.92 SL 348.94 TP 346.75"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 NFLX @ 59.37 SL 59.61 TP 59.13"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 AMZN @ 254.19 SL 255.21 TP 253.17"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 BABA @ 85.80 SL 86.1 TP 85.46"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 META @ 632.80 SL 635.33 TP 630.27"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 MSFT @ 452.57 SL 454.38 TP 450.76"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 MSTR @ 66.84 SL 67.11 TP 66.57"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 SMCI @ 24.35 SL 24.45 TP 24.25"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 NVDA @ 137.94 SL 138.49 TP 137.39"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 AVGO @ 315.84 SL 317.1 TP 314.58"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 COIN @ 93.67 SL 94.04 TP 93.3"
+    },
+    {
+      "at": "2026-12-04 21:45 IST",
+      "text": "PAPER SELL 10 PLTR @ 178.95 SL 179.67 TP 178.23"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  AAPL SELL worked \u2014 price 345.71 reached target 346.75"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  NFLX SELL worked \u2014 price 57.99 reached target 59.13"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "FLIP        AMZN SELL -> BUY @ 254.41 (was SELL entry 254.19)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  GOOGL SELL worked \u2014 price 285.22 reached target 286.44"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  BABA SELL worked \u2014 price 85.38 reached target 85.46"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  META SELL worked \u2014 price 625.79 reached target 630.27"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  MSFT SELL worked \u2014 price 450.2 reached target 450.76"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  MSTR SELL worked \u2014 price 64.05 reached target 66.57"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "WRONG/STOP  AMD SELL invalidated \u2014 price 449.48 hit stop 448.13"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  NVDA SELL worked \u2014 price 136.52 reached target 137.39"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  INTC SELL worked \u2014 price 58.23 reached target 58.29"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "FLIP        AVGO SELL -> HOLD @ 317.05 (was SELL entry 315.84)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  COIN SELL worked \u2014 price 91.32 reached target 93.3"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "TARGET HIT  PLTR SELL worked \u2014 price 177.95 reached target 178.23"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 AAPL @ 345.71 P&L $22.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 NFLX @ 57.99 P&L $13.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 BABA @ 85.38 P&L $4.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 META @ 625.79 P&L $70.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 MSFT @ 450.20 P&L $23.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 MSTR @ 64.05 P&L $27.90 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 NVDA @ 136.52 P&L $14.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 COIN @ 91.32 P&L $23.50 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER TARGET short 10 PLTR @ 177.95 P&L $10.00 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER COVER short 10 AMZN @ 254.41 P&L $-2.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER BUY 10 AMZN @ 254.41 SL 253.39 TP 255.43"
+    },
+    {
+      "at": "2026-12-05 04:54 IST",
+      "text": "PAPER BUY 10 MSFT @ 450.20 SL 448.4 TP 452.0"
+    }
+  ],
+  "error": "",
+  "market_open": false,
+  "minutes_to_close": 0,
+  "auto_trade": false,
+  "fills": [],
+  "paper_book": true,
+  "paper": {
+    "cash": 97825.5,
+    "open_pnl": -12.6,
+    "realized_pnl": 1469.7,
+    "equity": 97812.9,
+    "total_pnl": -2187.1,
+    "positions": [
+      {
+        "symbol": "SMCI",
+        "side": "short",
+        "qty": 10,
+        "entry": 24.35,
+        "stop": 24.45,
+        "target": 24.25,
+        "last": 24.4,
+        "pnl": -0.5
+      },
+      {
+        "symbol": "AVGO",
+        "side": "short",
+        "qty": 10,
+        "entry": 315.84,
+        "stop": 317.1,
+        "target": 314.58,
+        "last": 317.05,
+        "pnl": -12.1
+      },
+      {
+        "symbol": "AMZN",
+        "side": "long",
+        "qty": 10,
+        "entry": 254.41,
+        "stop": 253.39,
+        "target": 255.43,
+        "last": 254.41,
+        "pnl": 0.0
+      },
+      {
+        "symbol": "MSFT",
+        "side": "long",
+        "qty": 10,
+        "entry": 450.2,
+        "stop": 448.4,
+        "target": 452.0,
+        "last": 450.2,
+        "pnl": 0.0
+      }
+    ],
+    "trades": [
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "MSFT",
+        "action": "BUY",
+        "qty": 10,
+        "price": 450.2,
+        "pnl": 0.0,
+        "notes": "BUY 10 MSFT @ 450.20 SL 448.4 TP 452.0"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "AMZN",
+        "action": "BUY",
+        "qty": 10,
+        "price": 254.41,
+        "pnl": 0.0,
+        "notes": "BUY 10 AMZN @ 254.41 SL 253.39 TP 255.43"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "AMZN",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 254.41,
+        "pnl": -2.2,
+        "notes": "COVER short 10 AMZN @ 254.41 P&L $-2.20 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "PLTR",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 177.95,
+        "pnl": 10.0,
+        "notes": "TARGET short 10 PLTR @ 177.95 P&L $10.00 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "COIN",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 91.32,
+        "pnl": 23.5,
+        "notes": "TARGET short 10 COIN @ 91.32 P&L $23.50 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "NVDA",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 136.52,
+        "pnl": 14.2,
+        "notes": "TARGET short 10 NVDA @ 136.52 P&L $14.20 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "MSTR",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 64.05,
+        "pnl": 27.9,
+        "notes": "TARGET short 10 MSTR @ 64.05 P&L $27.90 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "MSFT",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 450.2,
+        "pnl": 23.7,
+        "notes": "TARGET short 10 MSFT @ 450.20 P&L $23.70 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "META",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 625.79,
+        "pnl": 70.1,
+        "notes": "TARGET short 10 META @ 625.79 P&L $70.10 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "BABA",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 85.38,
+        "pnl": 4.2,
+        "notes": "TARGET short 10 BABA @ 85.38 P&L $4.20 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "NFLX",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 57.99,
+        "pnl": 13.8,
+        "notes": "TARGET short 10 NFLX @ 57.99 P&L $13.80 (10 sh)"
+      },
+      {
+        "at": "2026-12-05 04:54 IST",
+        "symbol": "AAPL",
+        "action": "CLOSE",
+        "qty": 10,
+        "price": 345.71,
+        "pnl": 22.1,
+        "notes": "TARGET short 10 AAPL @ 345.71 P&L $22.10 (10 sh)"
+      },
+      {
+        "at": "2026-12-04 21:45 IST",
+        "symbol": "PLTR",
+        "action": "SELL",
+        "qty": 10,
+        "price": 178.95,
+        "pnl": 0.0,
+        "notes": "SELL 10 PLTR @ 178.95 SL 179.67 TP 178.23"
+      },
+      {
+        "at": "2026-12-04 21:45 IST",
+        "symbol": "COIN",
+        "action": "SELL",
+        "qty": 10,
+        "price": 93.67,
+        "pnl": 0.0,
+        "notes": "SELL 10 COIN @ 93.67 SL 94.04 TP 93.3"
+      },
+      {
+        "at": "2026-12-04 21:45 IST",
+        "symbol": "AVGO",
+        "action": "SELL",
+        "qty": 10,
+        "price": 315.84,
+        "pnl": 0.0,
+        "notes": "SELL 10 AVGO @ 315.84 SL 317.1 TP 314.58"
+      }
+    ],
+    "armed": true
+  },
+  "next_scan_in": "29m 59s"
+}
