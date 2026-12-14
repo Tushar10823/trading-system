@@ -226,6 +226,12 @@ class Handler(BaseHTTPRequestHandler):
                 from india_paper import refresh_mtm
 
                 return self._send(200, refresh_mtm({}))
+            if sub == "/api/scorecard":
+                from call_scorecard import INDIA
+
+                return self._send(200, INDIA.summary())
+            if sub in ("/scorecard", "/scorecard/"):
+                return self._send(200, SCORECARD_HTML.read_bytes(), "text/html; charset=utf-8")
 
         if path.startswith("/portfolio/"):
             # Account balances and holdings: this PC only, like the tools.

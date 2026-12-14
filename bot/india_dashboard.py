@@ -182,6 +182,12 @@ def run_scan(symbols: list[str], interval_min: int) -> None:
 
         if calls:
             log_calls(calls)
+        try:
+            from call_scorecard import INDIA
+
+            print(f"  {INDIA.update(calls)}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  scorecard skipped: {exc}")
 
         change_lines = evaluate_changes(PREVIOUS_ACTIONABLE, calls)
         PREVIOUS_ACTIONABLE = snapshot_actionable(calls)

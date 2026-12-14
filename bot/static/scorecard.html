@@ -32,17 +32,18 @@
 </head>
 <body>
 <main>
-  <h1>US call scorecard</h1>
+  <h1 id="title">Call scorecard</h1>
   <p class="sub" id="sub">Loading…</p>
   <div class="tiles" id="tiles"></div>
   <div class="grid3">
     <div class="card"><h2>By stock</h2><div id="by-symbol"></div></div>
     <div class="card"><h2>By side</h2><div id="by-side"></div></div>
-    <div class="card"><h2>By hour (New York)</h2><div id="by-hour"></div></div>
+    <div class="card"><h2 id="hour-title">By hour</h2><div id="by-hour"></div></div>
   </div>
   <div class="card"><h2>Recent calls</h2><div id="recent"></div></div>
   <p class="note">A call wins if its target trades before its stop inside the 30-minute window, or if neither trades and the price
-    moved the called way by the end. A bar touching both counts as the stop. Moves are per share, before costs. Paper research only,
+    moved the called way by the end. A bar touching both counts as the stop. Moves are per share; "after costs" takes off the
+    round-trip trading cost (US 0.02% a side; NSE 0.08% a side for large caps, 0.20% for the small-name sleeve). Paper research only,
     not financial advice. Treat the numbers as noise until there are 100+ graded calls.</p>
 </main>
 <script>
@@ -63,16 +64,21 @@
     let d;
     try { d = await fetch("../api/scorecard", { cache: "no-store" }).then(r => r.json()); }
     catch (e) { document.getElementById("sub").textContent = "Could not load the scorecard: " + e.message; return; }
-    const o = d.overall;
+    const o = d.overall, label = d.label || "US";
+    document.getElementById("title").textContent = `${label} call scorecard`;
+    document.title = `${label} Call Scorecard`;
+    document.getElementById("hour-title").textContent = `By hour (${d.hour_label || "New York"})`;
     document.getElementById("sub").textContent =
-      `Each BUY / SELL is graded ${d.window_min} minutes after the call. ${d.open} call(s) waiting to be graded.`;
+      `Each BUY / SELL is graded ${d.window_min} minutes after the call. ${d.open} call(s) waiting to be graded.` +
+      (d.market_open === false && d.closed_reason ? ` Market closed now (${d.closed_reason}): new calls are recorded once it opens.` : "");
     document.getElementById("tiles").innerHTML = [
       ["Graded calls", o.calls], ["Win rate", rate(o)], ["Targets hit", o.targets], ["Stops hit", o.stops],
       ["Timed out", o.timeouts], ["Avg move / call", pct(o.avg_move_pct)],
+      ["After costs / call", `<span class="${o.avg_net_pct > 0 ? "win" : o.avg_net_pct < 0 ? "loss" : ""}">${pct(o.avg_net_pct)}</span>`],
     ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
     document.getElementById("by-symbol").innerHTML = table(d.by_symbol, "Stock");
     document.getElementById("by-side").innerHTML = table(d.by_side, "Side");
-    document.getElementById("by-hour").innerHTML = table(d.by_hour_ny, "Hour");
+    document.getElementById("by-hour").innerHTML = table(d.by_hour || d.by_hour_ny, "Hour");
     document.getElementById("recent").innerHTML = d.recent.length ? `<table>
       <tr><th>Called</th><th>Stock</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Outcome</th><th class="n">Exit</th><th class="n">Move</th></tr>${
       d.recent.map(c => { const cls = c.status === "open" ? "open" : c.result === "win" ? "win" : c.result === "loss" ? "loss" : "muted";
@@ -80,7 +86,7 @@
         return `<tr><td>${esc(c.called_ist)}</td><td>${esc(c.symbol)}</td><td>${esc(c.action)}</td>
           <td class="n">${c.entry}</td><td class="n">${c.stop}</td><td class="n">${c.target}</td>
           <td class="${cls}">${esc(outcome)}</td><td class="n">${c.exit ?? "—"}</td><td class="n ${cls}">${c.move_pct != null ? pct(c.move_pct) : "—"}</td></tr>`; }).join("")}</table>`
-      : '<p class="muted">No calls recorded yet. Calls are recorded only while the US market is open.</p>';
+      : `<p class="muted">No calls recorded yet. Calls are recorded only while the ${esc(label)} market is open.</p>`;
   }
   load();
   setInterval(load, 60000);
