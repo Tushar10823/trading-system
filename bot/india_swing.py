@@ -43,9 +43,13 @@ REPORT_FILE = OUTPUT / "india_swing_report.json"
 SETTINGS_FILE = OUTPUT / "india_swing_settings.json"
 BOOK_FILE = OUTPUT / "india_swing_paper.json"
 
-COST_PER_SIDE = 0.0015
-STARTING_CASH = 1_000_000.0
-MAX_POSITIONS = 10
+COST_PER_SIDE = 0.0015       # stocks: STT, stamp, exchange, GST, slippage (delivery)
+DP_CHARGE = 15.93            # depository charge per scrip on each day it is sold (Rs 13.5 + GST)
+STARTING_CASH = 10_000.0
+MAX_POSITIONS = 2            # slots of half the book each: fewer, bigger trades pay the DP charge less often
+ETF = "NIFTYBEES"            # idle cash is parked in this Nifty 50 ETF
+ETF_COST_PER_SIDE = 0.0005   # stamp, exchange, GST, slippage on the ETF
+MIN_ETF_BUY = 500.0          # do not park less than this
 YEARS = 5
 TEST_SHARE = 0.3
 MIN_TRAIN_TRADES = 60
@@ -61,11 +65,12 @@ UNIVERSE = [
     "GRASIM", "HINDALCO", "CIPLA", "DRREDDY", "EICHERMOT", "BRITANNIA", "HEROMOTOCO",
     "APOLLOHOSP", "TRENT", "BEL", "SHRIRAMFIN",
 ]
-BENCHMARK = "^NSEI"
+BENCHMARK = "^NSEI"          # the market filter; the "held" comparison uses the ETF itself
 
 DEFAULTS: dict[str, Any] = {
     "family": "pullback", "rsi_entry": 10, "channel": 55, "trend_filter": True,
     "stop_atr": 3.0, "target_atr": None, "max_hold": 10, "market_filter": False,
+    "park_etf": True, "slots": MAX_POSITIONS,
 }
 GRID: dict[str, list[Any]] = {
     "family": ["pullback", "breakout"],
@@ -223,49 +228,148 @@ def settings_list() -> list[dict[str, Any]]:
     return out
 
 
+def new_book(cash: float = STARTING_CASH) -> dict[str, Any]:
+    return {"cash": cash, "starting_cash": cash, "positions": [], "etf_units": 0, "etf_cost": 0.0,
+            "trades": [], "realized_pnl": 0.0, "charges": 0.0, "currency": "INR", "last_scan": "", "history": []}
+
+
+def book_equity(book: dict[str, Any], etf_px: float | None = None) -> float:
+    etf_px = etf_px if etf_px is not None else float(book.get("etf_last") or 0)
+    return float(book["cash"]) + sum(float(q.get("last") or q["entry"]) * int(q["qty"]) for q in book["positions"]) \
+        + int(book.get("etf_units") or 0) * etf_px
+
+
+def _etf_trade(book: dict[str, Any], units: int, px: float, when: str, log: list[str]) -> None:
+    """Buy (units > 0) or sell (units < 0) the parking ETF; a sale pays one DP charge."""
+    if not units:
+        return
+    value = abs(units) * px
+    fee = round(value * ETF_COST_PER_SIDE, 2) + (DP_CHARGE if units < 0 else 0.0)
+    book["cash"] += (-value if units > 0 else value) - fee
+    book["charges"] = round(book.get("charges", 0.0) + fee, 2)
+    book["etf_units"] = int(book.get("etf_units") or 0) + units
+    book["trades"].append({"at": when, "symbol": ETF, "action": "PARK" if units > 0 else "UNPARK",
+                           "qty": abs(units), "price": round(px, 2), "reason": "idle cash" if units > 0 else "fund a buy",
+                           "cost": round(fee, 2)})
+    log.append(f"{'PARK' if units > 0 else 'UNPARK'} {abs(units)} {ETF} @ {px:.2f} (fees Rs {fee:.2f})")
+
+
+def step(book: dict[str, Any], bars: dict[str, tuple], etf_px: float | None, p: dict[str, Any],
+         today: pd.Timestamp, when: str) -> list[str]:
+    """One trading day for the book, the same in the backtest and the live 15:15 scan.
+
+    bars: symbol -> (today's row, the row before), today's row dated `today` when the stock traded.
+    1. Exits on today's bar (stop / target / rule / time). A sale pays costs and one DP charge.
+    2. Buys: the strongest signals fill free slots of equity/slots each, whole shares only
+       (a stock dearer than a slot is skipped). Cash comes from idle cash first; if short, ETF
+       units are sold (one DP charge).
+    3. Parking: cash above one slot's worth goes into the ETF, so the next buy rarely needs a sale.
+    """
+    log: list[str] = []
+    slots = int(p.get("slots") or MAX_POSITIONS)
+    if etf_px:
+        book["etf_last"] = float(etf_px)
+    # 1. exits
+    for pos in list(book["positions"]):
+        row, prev = bars.get(pos["symbol"], (None, None))
+        if row is None or pd.Timestamp(row["date"]) <= pd.Timestamp(pos["last_bar"]):
+            continue
+        if p["family"] == "breakout" and prev is not None:
+            lo = prev.get(f"lo{int(p['channel']) // 2}")
+            if lo is not None and not pd.isna(lo):
+                pos["channel_low"] = max(float(pos.get("channel_low") or 0), float(lo))
+        pos["held"] = int(pos.get("held", 0)) + 1
+        pos["last"] = float(row["close"])
+        pos["last_bar"] = str(pd.Timestamp(row["date"]).date())
+        hit = exit_check(row, pos, p, pos["held"])
+        if not hit:
+            continue
+        reason, px = hit
+        qty = int(pos["qty"])
+        fee = round(px * qty * COST_PER_SIDE, 2) + DP_CHARGE
+        book["cash"] += px * qty - fee
+        book["charges"] = round(book.get("charges", 0.0) + fee, 2)
+        pnl = round((px - pos["entry"]) * qty - fee - pos["entry_cost"], 2)
+        book["realized_pnl"] = round(book["realized_pnl"] + pnl, 2)
+        book["positions"].remove(pos)
+        book["trades"].append({"at": when, "symbol": pos["symbol"], "action": "SELL", "qty": qty, "price": round(px, 2),
+                               "reason": reason, "pnl": pnl,
+                               "pnl_pct": round(100 * pnl / (pos["entry"] * qty), 2), "days": pos["held"],
+                               "cost": round(fee, 2)})
+        log.append(f"SWING SELL {qty} {pos['symbol']} @ {px:.2f} {reason} P&L Rs {pnl:.2f} (fees Rs {fee:.2f})")
+
+    # 2. buys
+    signals = []
+    held = {q["symbol"] for q in book["positions"]}
+    for sym, (row, _) in bars.items():
+        if sym in held or row is None or pd.Timestamp(row["date"]) != today:
+            continue
+        sc = entry_signal(row, p)
+        if sc is not None:
+            signals.append({"symbol": sym, "score": round(float(sc), 3), "price": round(float(row["close"]), 2),
+                            "rsi2": round(float(row.get("rsi2") or 0), 1)})
+    signals.sort(key=lambda x: -x["score"])
+    slot = book_equity(book, etf_px) / slots
+    buys = []
+    for sig in signals:
+        if len(book["positions"]) + len(buys) >= slots:
+            break
+        px = sig["price"]
+        qty = int(slot // (px * (1 + COST_PER_SIDE)))
+        if qty <= 0:
+            sig["skipped"] = f"one share costs more than a slot (Rs {slot:,.0f})"
+            continue
+        buys.append((sig, qty, round(px * qty * (1 + COST_PER_SIDE), 2)))
+    need = sum(b[2] for b in buys) - book["cash"]
+    if need > 0 and etf_px and book.get("etf_units"):
+        units = min(int(book["etf_units"]), math.ceil((need + DP_CHARGE) / (etf_px * (1 - ETF_COST_PER_SIDE))))
+        _etf_trade(book, -units, etf_px, when, log)
+    for sig, qty, total in buys:
+        if total > book["cash"]:
+            sig["skipped"] = "not enough cash"
+            continue
+        row = bars[sig["symbol"]][0]
+        px = float(row["close"])
+        cost = round(total - px * qty, 2)
+        book["cash"] -= total
+        book["charges"] = round(book.get("charges", 0.0) + cost, 2)
+        lv = open_levels(row, p)
+        book["positions"].append({"symbol": sig["symbol"], "qty": qty, "entry": px, "entry_cost": cost,
+                                  "stop": lv["stop"], "target": lv["target"], "channel_low": lv["channel_low"],
+                                  "opened": str(today.date()), "last_bar": str(today.date()), "held": 0, "last": px})
+        book["trades"].append({"at": when, "symbol": sig["symbol"], "action": "BUY", "qty": qty, "price": round(px, 2),
+                               "reason": p["family"], "cost": cost})
+        log.append(f"SWING BUY {qty} {sig['symbol']} @ {px:.2f}")
+
+    # 3. park what one slot of cash does not need
+    if p.get("park_etf") and etf_px:
+        spare = book["cash"] - book_equity(book, etf_px) / slots
+        if spare >= MIN_ETF_BUY:
+            _etf_trade(book, int(spare // (etf_px * (1 + ETF_COST_PER_SIDE))), etf_px, when, log)
+    book["cash"] = round(book["cash"], 2)
+    book["equity"] = round(book_equity(book, etf_px), 2)
+    book["last_signals"] = signals[:15]
+    return log
+
+
 def portfolio_sim(data: dict[str, pd.DataFrame], p: dict[str, Any], start: pd.Timestamp,
-                  end: pd.Timestamp | None = None) -> dict[str, Any]:
-    """Run the book day by day: MAX_POSITIONS equal slots, strongest signals first, costs paid."""
+                  end: pd.Timestamp | None = None, etf: pd.DataFrame | None = None,
+                  cash: float = STARTING_CASH) -> dict[str, Any]:
+    """The paper book replayed day by day through step(), costs and DP charges included."""
     dates = sorted({d for df in data.values() for d in df["date"] if d >= start and (end is None or d <= end)})
     idx = {s: {d: i for i, d in enumerate(df["date"])} for s, df in data.items()}
     rows = {s: df.to_dict("records") for s, df in data.items()}
-    cash, positions, curve, trades = STARTING_CASH, {}, [], 0
+    etf_close = dict(zip(etf["date"], etf["close"])) if etf is not None else {}
+    book, curve, etf_px = new_book(cash), [], None
     for d in dates:
-        for s in list(positions):
+        etf_px = etf_close.get(d, etf_px)
+        bars = {}
+        for s in data:
             i = idx[s].get(d)
-            if i is None:
-                continue
-            pos, row = positions[s], rows[s][i]
-            if p["family"] == "breakout" and i > 0:
-                prev = rows[s][i - 1].get(f"lo{int(p['channel']) // 2}")
-                if prev is not None and not pd.isna(prev):
-                    pos["channel_low"] = max(pos["channel_low"], float(prev))
-            pos["held"] += 1
-            pos["last"] = row["close"]
-            hit = exit_check(row, pos, p, pos["held"])
-            if hit:
-                cash += pos["qty"] * hit[1] * (1 - COST_PER_SIDE)
-                del positions[s]
-                trades += 1
-        equity = cash + sum(q["qty"] * q["last"] for q in positions.values())
-        free = MAX_POSITIONS - len(positions)
-        if free > 0:
-            cands = []
-            for s, df in data.items():
-                i = idx[s].get(d)
-                if s in positions or i is None:
-                    continue
-                sc = entry_signal(rows[s][i], p)
-                if sc is not None:
-                    cands.append((sc, s, i))
-            for sc, s, i in sorted(cands, reverse=True)[:free]:
-                row = rows[s][i]
-                qty = int(min(equity / MAX_POSITIONS, cash) / (row["close"] * (1 + COST_PER_SIDE)))
-                if qty <= 0:
-                    continue
-                cash -= qty * row["close"] * (1 + COST_PER_SIDE)
-                positions[s] = {**open_levels(row, p), "qty": qty, "held": 0, "last": row["close"]}
-        curve.append((d, cash + sum(q["qty"] * q["last"] for q in positions.values())))
+            if i is not None:
+                bars[s] = (rows[s][i], rows[s][i - 1] if i else None)
+        step(book, bars, etf_px, p, d, str(d.date()))
+        curve.append((d, book_equity(book, etf_px)))
     if not curve:
         return {}
     vals = [v for _, v in curve]
@@ -274,27 +378,32 @@ def portfolio_sim(data: dict[str, pd.DataFrame], p: dict[str, Any], start: pd.Ti
         peak = max(peak, v)
         max_dd = max(max_dd, 1 - v / peak)
     years = max((curve[-1][0] - curve[0][0]).days / 365.25, 1e-9)
+    sells = [t for t in book["trades"] if t["action"] == "SELL"]
     return {
-        "start": str(curve[0][0].date()), "end": str(curve[-1][0].date()),
-        "total_return_pct": round(100 * (vals[-1] / STARTING_CASH - 1), 2),
-        "cagr_pct": round(100 * ((vals[-1] / STARTING_CASH) ** (1 / years) - 1), 2),
+        "start": str(curve[0][0].date()), "end": str(curve[-1][0].date()), "starting_cash": cash,
+        "total_return_pct": round(100 * (vals[-1] / cash - 1), 2),
+        "cagr_pct": round(100 * ((vals[-1] / cash) ** (1 / years) - 1), 2),
         "max_drawdown_pct": round(100 * max_dd, 2),
-        "trades": trades,
+        "trades": len(sells),
+        "win_rate": round(100 * sum(1 for t in sells if t["pnl"] > 0) / len(sells), 1) if sells else None,
+        "charges": round(book["charges"], 2),
+        "swing_pnl": round(sum(t["pnl"] for t in sells), 2),
         "curve": [{"date": str(d.date()), "equity": round(v, 2)} for d, v in curve[:: max(1, len(curve) // 250)]],
     }
 
 
 def benchmark(bench: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp | None = None) -> dict[str, Any]:
+    """Buy the ETF once on the first day (one buy's fees) and hold it."""
     b = bench[(bench["date"] >= start) & ((bench["date"] <= end) if end is not None else True)]
     if b.empty:
         return {}
     c = b["close"].to_numpy()
     peak = np.maximum.accumulate(c)
     years = max((b["date"].iloc[-1] - b["date"].iloc[0]).days / 365.25, 1e-9)
-    return {"total_return_pct": round(100 * (c[-1] / c[0] - 1), 2),
+    return {"total_return_pct": round(100 * ((1 - ETF_COST_PER_SIDE) * c[-1] / c[0] - 1), 2),
             "cagr_pct": round(100 * ((c[-1] / c[0]) ** (1 / years) - 1), 2),
             "max_drawdown_pct": round(100 * float(np.max(1 - c / peak)), 2),
-            "curve": [{"date": str(d.date()), "equity": round(STARTING_CASH * v / c[0], 2)}
+            "curve": [{"date": str(d.date()), "equity": round(STARTING_CASH * (1 - ETF_COST_PER_SIDE) * v / c[0], 2)}
                       for d, v in list(zip(b["date"], c))[:: max(1, len(c) // 250)]]}
 
 
@@ -306,7 +415,7 @@ def with_market(df: pd.DataFrame, bench: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def load_data(log=print) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+def load_data(log=print) -> tuple[dict[str, pd.DataFrame], pd.DataFrame, pd.DataFrame]:
     bench = fetch_daily(BENCHMARK)
     data = {}
     for s in UNIVERSE:
@@ -314,13 +423,13 @@ def load_data(log=print) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
             data[s] = with_market(fetch_daily(s), bench)
         except Exception as exc:  # noqa: BLE001
             log(f"  {s}: skipped ({exc})")
-    return data, bench
+    return data, bench, fetch_daily(ETF)
 
 
 def backtest(log=print) -> dict[str, Any]:
     started = time.time()
     log(f"India swing: {YEARS} years of daily bars for {len(UNIVERSE)} Nifty 50 names…")
-    data, bench = load_data(log)
+    data, bench, etf = load_data(log)
     dates = sorted({d for df in data.values() for d in df["date"]})
     warm = dates[min(200, len(dates) - 1)]  # the 200-day average needs a year of history first
     dates = [d for d in dates if d >= warm]
@@ -345,8 +454,8 @@ def backtest(log=print) -> dict[str, Any]:
             key = (a["avg_net_pct"], a["profit_factor"] or 0)
             if best_key is None or key > best_key:
                 best, best_key = p, key
-    cur = next(r for r in results if r["params"] == {**DEFAULTS, **{k: current[k] for k in GRID}}) \
-        if any(r["params"] == {**DEFAULTS, **{k: current[k] for k in GRID}} for r in results) else None
+    want = {k: current[k] for k in GRID}
+    cur = next((r for r in results if r["params"] == want), None)
     sug = next(r for r in results if r["params"] == best) if best else None
 
     verdict = {"adopt": False, "reason": ""}
@@ -364,21 +473,27 @@ def backtest(log=print) -> dict[str, Any]:
             verdict = {"adopt": True, "reason": "Made money after costs on a period it was not tuned on."}
 
     chosen = current  # the portfolio test is for the rule the paper book actually runs
-    port_test = portfolio_sim(data, chosen, split)
-    port_all = portfolio_sim(data, chosen, warm)
+    port_test = portfolio_sim(data, chosen, split, etf=etf)
+    port_all = portfolio_sim(data, chosen, warm, etf=etf)
+    no_park = {**chosen, "park_etf": False}
+    port_cash_test = portfolio_sim(data, no_park, split, etf=etf)
+    port_cash_all = portfolio_sim(data, no_park, warm, etf=etf)
     ok_both = [r for r in results if r["train"]["trades"] >= MIN_TRAIN_TRADES and r["test"]["trades"] >= MIN_TEST_TRADES
                and (r["train"]["avg_net_pct"] or 0) > 0 and (r["test"]["avg_net_pct"] or 0) > 0]
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "generated_ist": datetime.now(timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M IST"),
-        "symbols": sorted(data), "cost_pct_per_side": 100 * COST_PER_SIDE,
+        "symbols": sorted(data), "cost_pct_per_side": 100 * COST_PER_SIDE, "dp_charge": DP_CHARGE,
+        "starting_cash": STARTING_CASH, "slots": current.get("slots"), "etf": ETF,
         "train_period": [str(warm.date()), str((split - pd.Timedelta(days=1)).date())],
         "test_period": [str(split.date()), str(dates[-1].date())],
         "settings_tried": len(results),
         "positive_on_both": len(ok_both),
         "current": cur, "suggested": sug, "verdict": verdict,
         "portfolio": {"params": chosen, "test": port_test, "all": port_all,
-                      "nifty_test": benchmark(bench, split), "nifty_all": benchmark(bench, warm)},
+                      "cash_test": {k: v for k, v in port_cash_test.items() if k != "curve"},
+                      "cash_all": {k: v for k, v in port_cash_all.items() if k != "curve"},
+                      "nifty_test": benchmark(etf, split), "nifty_all": benchmark(etf, warm)},
         "top": sorted(results, key=lambda r: -(r["test"]["avg_net_pct"] or -99) if r["test"]["trades"] >= MIN_TEST_TRADES else 99)[:10],
         "seconds": round(time.time() - started, 1),
     }
@@ -421,126 +536,68 @@ def _now_ist() -> datetime:
     return datetime.now(ZoneInfo(IST_NAME))
 
 
-def _new_book() -> dict[str, Any]:
-    return {"cash": STARTING_CASH, "starting_cash": STARTING_CASH, "positions": [], "trades": [],
-            "realized_pnl": 0.0, "currency": "INR", "last_scan": "", "history": []}
-
-
 def load_book() -> dict[str, Any]:
     try:
         return json.loads(BOOK_FILE.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return _new_book()
-
-
-def _equity(book: dict[str, Any]) -> float:
-    return float(book["cash"]) + sum(float(p.get("last") or p["entry"]) * int(p["qty"]) for p in book["positions"])
+        return new_book()
 
 
 def scan(now: datetime | None = None, fetch=fetch_daily, log=print) -> dict[str, Any]:
-    """The daily run (15:15 IST): exits first on today's bar, then new buys at today's price."""
+    """The daily run (15:15 IST): step() on today's bars, filled at the 15:15 price."""
     now = now or _now_ist()
     p = current_settings()
     book = load_book()
     today = pd.Timestamp(now.date())
     notes: list[str] = []
-    data: dict[str, pd.DataFrame] = {}
     try:
         bench = fetch(BENCHMARK)
     except Exception as exc:  # noqa: BLE001
         bench = None
         notes.append(f"Nifty: no data ({exc}); market filter treated as open")
+    etf_px = None
+    try:
+        e = fetch(ETF)
+        etf_px = float(e.iloc[-1]["close"])
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"{ETF}: no data ({exc}); cash stays unparked today")
+    bars = {}
     for s in sorted(set(UNIVERSE) | {q["symbol"] for q in book["positions"]}):
         try:
-            data[s] = fetch(s) if bench is None else with_market(fetch(s), bench)
+            df = fetch(s) if bench is None else with_market(fetch(s), bench)
         except Exception as exc:  # noqa: BLE001
             notes.append(f"{s}: no data ({exc})")
-
-    # exits: each open position is judged on its newest daily bar (today's, while the market is open)
-    for pos in list(book["positions"]):
-        df = data.get(pos["symbol"])
-        if df is None or df.empty:
             continue
-        row = df.iloc[-1]
-        if pd.Timestamp(row["date"]) <= pd.Timestamp(pos["last_bar"]):
-            continue  # already judged this bar
-        if p["family"] == "breakout" and len(df) > 1:
-            prev = df.iloc[-2].get(f"lo{int(p['channel']) // 2}")
-            if prev is not None and not pd.isna(prev):
-                pos["channel_low"] = max(float(pos.get("channel_low") or 0), float(prev))
-        pos["held"] = int(pos.get("held", 0)) + 1
-        pos["last"] = float(row["close"])
-        pos["last_bar"] = str(pd.Timestamp(row["date"]).date())
-        hit = exit_check(row, pos, p, pos["held"])
-        if hit:
-            reason, px = hit
-            qty = int(pos["qty"])
-            cost = round(px * qty * COST_PER_SIDE, 2)
-            book["cash"] += px * qty - cost
-            pnl = round((px - pos["entry"]) * qty - cost - pos["entry_cost"], 2)
-            book["realized_pnl"] = round(book["realized_pnl"] + pnl, 2)
-            book["positions"].remove(pos)
-            book["trades"].append({"at": now.strftime("%Y-%m-%d %H:%M IST"), "symbol": pos["symbol"], "action": "SELL",
-                                   "qty": qty, "price": round(px, 2), "reason": reason, "pnl": pnl,
-                                   "pnl_pct": round(100 * (px / pos["entry"] - 1 - 2 * COST_PER_SIDE), 2),
-                                   "days": pos["held"], "cost": cost})
-            notes.append(f"SWING SELL {qty} {pos['symbol']} @ {px:.2f} {reason} P&L Rs {pnl:.2f}")
-
-    # entries: today's strongest signals fill the free slots
-    equity = _equity(book)
-    held = {q["symbol"] for q in book["positions"]}
-    signals = []
-    for s, df in data.items():
-        if s in held or df.empty or pd.Timestamp(df.iloc[-1]["date"]) != today:
-            continue
-        sc = entry_signal(df.iloc[-1], p)
-        if sc is not None:
-            signals.append({"symbol": s, "score": round(float(sc), 3), "price": round(float(df.iloc[-1]["close"]), 2),
-                            "rsi2": round(float(df.iloc[-1]["rsi2"]), 1)})
-    signals.sort(key=lambda x: -x["score"])
-    free = MAX_POSITIONS - len(book["positions"])
-    for sig in signals[: max(free, 0)]:
-        row = data[sig["symbol"]].iloc[-1]
-        px = float(row["close"])
-        qty = int(min(equity / MAX_POSITIONS, book["cash"]) / (px * (1 + COST_PER_SIDE)))
-        if qty <= 0:
-            continue
-        cost = round(px * qty * COST_PER_SIDE, 2)
-        book["cash"] -= px * qty + cost
-        lv = open_levels(row, p)
-        book["positions"].append({"symbol": sig["symbol"], "qty": qty, "entry": px, "entry_cost": cost,
-                                  "stop": lv["stop"], "target": lv["target"], "channel_low": lv["channel_low"],
-                                  "opened": now.strftime("%Y-%m-%d"), "last_bar": str(today.date()),
-                                  "held": 0, "last": px})
-        book["trades"].append({"at": now.strftime("%Y-%m-%d %H:%M IST"), "symbol": sig["symbol"], "action": "BUY",
-                               "qty": qty, "price": round(px, 2), "reason": p["family"], "cost": cost})
-        notes.append(f"SWING BUY {qty} {sig['symbol']} @ {px:.2f} stop {lv['stop']} target {lv['target']}")
-
-    book["cash"] = round(book["cash"], 2)
-    book["equity"] = round(_equity(book), 2)
+        if not df.empty:
+            bars[s] = (df.iloc[-1].to_dict(), df.iloc[-2].to_dict() if len(df) > 1 else None)
+    notes += step(book, bars, etf_px, p, today, now.strftime("%Y-%m-%d %H:%M IST"))
     book["last_scan"] = now.strftime("%Y-%m-%d %H:%M IST")
-    book["last_signals"] = signals[:15]
     book["history"] = [h for h in book.get("history", []) if h["date"] != str(today.date())] + \
         [{"date": str(today.date()), "equity": book["equity"]}]
     write_json_atomic(BOOK_FILE, book)
     for n in notes:
         log("  " + n)
-    log(f"[{book['last_scan']}] India swing scan: {len(signals)} signal(s), {len(book['positions'])} open")
+    log(f"[{book['last_scan']}] India swing scan: {len(book['last_signals'])} signal(s), {len(book['positions'])} open, "
+        f"{book.get('etf_units', 0)} {ETF} units parked")
     return book
 
 
 def public_book() -> dict[str, Any]:
     book = load_book()
-    eq = _equity(book)
+    eq = book_equity(book)
     closed = [t for t in book["trades"] if t["action"] == "SELL"]
     wins = [t for t in closed if t["pnl"] > 0]
+    p = current_settings()
     return {
-        **{k: book.get(k) for k in ("cash", "starting_cash", "realized_pnl", "last_scan", "history", "last_signals")},
+        **{k: book.get(k) for k in ("cash", "starting_cash", "realized_pnl", "last_scan", "history", "last_signals",
+                                    "etf_units", "etf_last", "charges")},
+        "etf": ETF, "etf_value": round(int(book.get("etf_units") or 0) * float(book.get("etf_last") or 0), 2),
         "equity": round(eq, 2), "total_pnl": round(eq - book["starting_cash"], 2),
         "positions": book["positions"], "trades": list(reversed(book["trades"]))[:40],
         "closed_trades": len(closed),
         "win_rate": round(100 * len(wins) / len(closed), 1) if closed else None,
-        "settings": current_settings(), "max_positions": MAX_POSITIONS, "cost_pct_per_side": 100 * COST_PER_SIDE,
+        "settings": p, "max_positions": int(p.get("slots") or MAX_POSITIONS),
+        "cost_pct_per_side": 100 * COST_PER_SIDE, "dp_charge": DP_CHARGE,
     }
 
 
@@ -553,6 +610,7 @@ if __name__ == "__main__":
             if r[k]:
                 print(k, r[k]["params"], "\n   train", r[k]["train"], "\n   test ", r[k]["test"])
         pf = r["portfolio"]
+        print("cash only test", pf["cash_test"], "\ncash only all ", pf["cash_all"])
         print("portfolio test", {k: v for k, v in pf["test"].items() if k != "curve"},
               "| nifty", {k: v for k, v in pf["nifty_test"].items() if k != "curve"})
         print("portfolio all ", {k: v for k, v in pf["all"].items() if k != "curve"},

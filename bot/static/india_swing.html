@@ -47,7 +47,7 @@
 </style>
 </head>
 <body>
-  <h1>India swing book <span class="msg">(paper money, ₹10,00,000)</span></h1>
+  <h1>India swing book <span class="msg">(paper money, <span id="start-cash">₹10,000</span>)</span></h1>
   <div class="sub" id="rule"></div>
   <div class="bar">
     <button id="btn-scan" onclick="run('scan')">Scan now</button>
@@ -66,8 +66,8 @@
   <div class="verdict" id="verdict"></div>
   <div class="grid2">
     <div class="card">
-      <div class="legend"><span><i style="background:var(--series-1)"></i>Swing book (this rule)</span><span><i style="background:var(--series-2)"></i>Nifty 50, held</span></div>
-      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Backtest equity: swing book vs Nifty 50"></svg><div class="tip" id="tip"></div></div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Swing book (this rule)</span><span><i style="background:var(--series-2)"></i>Nifty 50 ETF (NIFTYBEES), held</span></div>
+      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Backtest equity: swing book vs holding the NIFTYBEES ETF"></svg><div class="tip" id="tip"></div></div>
       <details><summary>Table view</summary><div id="chart-table"></div></details>
     </div>
     <div class="card" id="bt-stats"></div>
@@ -91,7 +91,9 @@ function ruleText(s) {
   const exit = s.family === "pullback" ? "Sell when it closes back above its 5-day average" : `Sell on a close below the ${s.channel / 2}-day low`;
   return parts.filter(Boolean).join(" ") + `. ${exit}, or after ${s.max_hold} trading days` +
     (s.stop_atr ? `, with a stop ${s.stop_atr}× ATR below the entry` : " (no stop-loss)") +
-    `. Long only, up to ${last?.book?.max_positions || 10} positions of a tenth of the book each, filled at the 15:15 IST price. Costs ${last?.book?.cost_pct_per_side ?? 0.15}% a side.`;
+    `. Long only, up to ${last?.book?.max_positions || 2} positions of 1/${last?.book?.max_positions || 2} of the book each (whole shares; a stock dearer than a slot is skipped), filled at the 15:15 IST price.` +
+    (s.park_etf ? ` Cash beyond one slot is parked in the ${last?.book?.etf || "NIFTYBEES"} Nifty 50 ETF and sold when a buy needs it.` : "") +
+    ` Costs: ${last?.book?.cost_pct_per_side ?? 0.15}% a side plus a ₹${last?.book?.dp_charge ?? 15.93} DP charge on every sale.`;
 }
 
 async function run(kind) {
@@ -126,7 +128,7 @@ function drawChart(pf) {
   for (let k = 0; k <= ticks; k++) {
     const v = lo + (hi - lo) * k / ticks;
     grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>` +
-      `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">₹${(v / 1e5).toFixed(1)}L</text>`);
+      `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${hi >= 2e5 ? "₹" + (v / 1e5).toFixed(1) + "L" : "₹" + (v / 1e3).toFixed(1) + "k"}</text>`);
   }
   const testStart = pf?.test?.start, ti = dates.findIndex(d => d >= testStart);
   const yrs = []; let prevY = "";
@@ -143,7 +145,7 @@ function drawChart(pf) {
     `<circle cx="${x(av.length - 1)}" cy="${y(endA)}" r="4" fill="var(--series-1)" stroke="var(--panel)" stroke-width="2"/>` +
     `<circle cx="${x(bv.length - 1)}" cy="${y(endB)}" r="4" fill="var(--series-2)" stroke="var(--panel)" stroke-width="2"/>` +
     `<text x="${W - R + 8}" y="${ya + 4}" fill="var(--text)" font-size="11">Swing ${pct(pf.all.total_return_pct)}</text>` +
-    `<text x="${W - R + 8}" y="${yb + 4}" fill="var(--text)" font-size="11">Nifty ${pct(pf.nifty_all.total_return_pct)}</text>` +
+    `<text x="${W - R + 8}" y="${yb + 4}" fill="var(--text)" font-size="11">ETF ${pct(pf.nifty_all.total_return_pct)}</text>` +
     `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>` +
     `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>`;
   const hit = svg.querySelector("#hit"), xh = svg.querySelector("#xh");
@@ -152,13 +154,13 @@ function drawChart(pf) {
     const i = Math.max(0, Math.min(dates.length - 1, Math.round((px - L) / (W - L - R) * (dates.length - 1))));
     xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
     tip.style.display = "block";
-    tip.innerHTML = `<b>${dates[i]}</b><br>Swing book ${inr(av[i])}<br>Nifty held ${inr(bv[i])}`;
+    tip.innerHTML = `<b>${dates[i]}</b><br>Swing book ${inr(av[i])}<br>ETF held ${inr(bv[i])}`;
     const left = (x(i) / W) * r.width;
     tip.style.left = Math.min(left + 12, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = "8px";
   });
   hit.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
   const step = Math.max(1, Math.floor(dates.length / 24));
-  document.getElementById("chart-table").innerHTML = `<table><tr><th>Date</th><th class="n">Swing book</th><th class="n">Nifty held</th></tr>` +
+  document.getElementById("chart-table").innerHTML = `<table><tr><th>Date</th><th class="n">Swing book</th><th class="n">ETF held</th></tr>` +
     dates.map((d, i) => i % step && i !== dates.length - 1 ? "" : `<tr><td>${d}</td><td class="n">${inr(av[i])}</td><td class="n">${inr(bv[i])}</td></tr>`).join("") + "</table>";
 }
 
@@ -172,8 +174,10 @@ function statTable(rep, pf) {
       row("Avg per trade after costs", `<span class="${cls(cur.train.avg_net_pct)}">${pct(cur.train.avg_net_pct)}</span>`, `<span class="${cls(cur.test.avg_net_pct)}">${pct(cur.test.avg_net_pct)}</span>`) +
       row("Profit factor", cur.train.profit_factor ?? "—", cur.test.profit_factor ?? "—") +
       row("Avg days held", cur.train.avg_days, cur.test.avg_days) : "") +
-    `</table><table style="margin-top:12px"><tr><th>Whole book, ${pf.test?.start?.slice(0, 7)} → now</th><th class="n">Swing book</th><th class="n">Nifty held</th></tr>` +
-    row("Return", `<span class="${cls(pf.test?.total_return_pct)}">${pct(pf.test?.total_return_pct)}</span>`, pct(pf.nifty_test?.total_return_pct)) +
+    `</table><table style="margin-top:12px"><tr><th>Whole ${inr(pf.test?.starting_cash)} book</th><th class="n">Swing book</th><th class="n">ETF held</th></tr>` +
+    row(`Return, ${pf.all?.start?.slice(0, 7)} → now`, `<span class="${cls(pf.all?.total_return_pct)}">${pct(pf.all?.total_return_pct)}</span>`, pct(pf.nifty_all?.total_return_pct)) +
+    row("Fees paid (costs + DP charges)", inr(pf.all?.charges), "—") +
+    row(`Return, test period ${pf.test?.start?.slice(0, 7)} → now`, `<span class="${cls(pf.test?.total_return_pct)}">${pct(pf.test?.total_return_pct)}</span>`, pct(pf.nifty_test?.total_return_pct)) +
     row("Worst drop", pct(-pf.test?.max_drawdown_pct), pct(-pf.nifty_test?.max_drawdown_pct)) +
     `</table><div class="msg" style="margin-top:8px">${rep.settings_tried} rule sets tried on ${rep.symbols?.length} of today's Nifty 50 names ` +
     `(names that left the index are missing, which flatters every rule). ${rep.positive_on_both} made money after costs in both periods.</div>`;
@@ -192,6 +196,9 @@ async function load() {
     ["Total P&L", `<span class="${cls(b.total_pnl)}">${inr(b.total_pnl)}</span>`],
     ["Realized", `<span class="${cls(b.realized_pnl)}">${inr(b.realized_pnl)}</span>`],
     ["Open positions", `${b.positions.length} / ${b.max_positions}`],
+    [`Parked in ${b.etf}`, `${inr(b.etf_value)}<div class="msg">${b.etf_units || 0} units</div>`],
+    ["Cash", inr(b.cash)],
+    ["Fees paid", inr(b.charges || 0)],
     ["Closed trades", b.closed_trades],
     ["Win rate after costs", b.win_rate == null ? "—" : b.win_rate + "%"],
   ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
@@ -206,7 +213,9 @@ async function load() {
   const v = rep.verdict;
   document.getElementById("verdict").innerHTML = rep.generated_ist
     ? `Backtest of ${rep.generated_ist}. The rule above was picked because it made money after costs in <b>both</b> the training and the test period. ` +
-      `It still trailed simply holding the Nifty: it is in the market only a few days at a time, so most of the money sits idle. Watch the paper book before trusting it.`
+      `<br><b>At ${inr(pf.all?.starting_cash)} it loses money in the backtest (${pct(pf.all?.total_return_pct)} vs ${pct(pf.nifty_all?.total_return_pct)} for just holding the ETF).</b> ` +
+      `Each sale pays a flat ₹${b.dp_charge} DP charge, which on a ${inr(pf.all?.starting_cash / (b.max_positions || 2))} position is more than the rule's edge per trade. ` +
+      `The same rule on a ₹10 lakh book made +39.8% and beat the ETF in the test period. This paper book shows how the small version does live.`
     : "No backtest yet: press Rerun backtest.";
   drawChart(pf);
   if (pf.test) document.getElementById("bt-stats").innerHTML = statTable(rep, pf);
