@@ -244,6 +244,10 @@ class Handler(BaseHTTPRequestHandler):
                 from call_scorecard import INDIA
 
                 return self._send(200, INDIA.summary())
+            if sub == "/api/pnl":
+                from india_paper import pnl_history
+
+                return self._send(200, pnl_history())
             if sub in ("/scorecard", "/scorecard/"):
                 return self._send(200, SCORECARD_HTML.read_bytes(), "text/html; charset=utf-8")
 

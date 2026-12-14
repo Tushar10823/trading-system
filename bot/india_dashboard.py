@@ -201,6 +201,12 @@ def run_scan(symbols: list[str], interval_min: int) -> None:
                 print(f"  PAPER {line}")
         except Exception as exc:
             print(f"  paper book: {exc}")
+        try:
+            from india_paper import record_history
+
+            record_history(force=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  P&L history: {exc}")
 
         events: list[dict[str, str]] = []
         with LOCK:
@@ -253,11 +259,13 @@ def loop(symbols: list[str], interval_min: int) -> None:
 
 
 def _live_marks() -> None:
-    from india_paper import refresh_mtm
+    from india_paper import record_history, refresh_mtm
 
     while True:
         try:
             refresh_mtm({})
+            if is_nse_market_hours():
+                record_history()  # at most every 5 minutes, for the P&L chart
         except Exception as exc:
             print(f"NSE live mark failed: {exc}", flush=True)
         time.sleep(15)
@@ -287,6 +295,11 @@ class Handler(BaseHTTPRequestHandler):
 
             body = json.dumps(refresh_mtm({}), default=str).encode("utf-8")
             self._send(200, body, "application/json; charset=utf-8")
+            return
+        if path == "/api/pnl":
+            from india_paper import pnl_history
+
+            self._send(200, json.dumps(pnl_history(), default=str).encode("utf-8"), "application/json; charset=utf-8")
             return
         if path in ("/", "/index.html"):
             self._send(200, HTML_FILE.read_bytes(), "text/html; charset=utf-8")

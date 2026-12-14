@@ -169,14 +169,15 @@ def _close(book: dict[str, Any], pos: dict[str, Any], price: float, reason: str)
     qty = int(pos["qty"])
     entry = float(pos["entry"])
     rate = _cost_rate(book)
-    cost = _fill_cost(entry, qty, rate) + _fill_cost(price, qty, rate)
+    exit_cost = _fill_cost(price, qty, rate)
+    cost = _fill_cost(entry, qty, rate) + exit_cost  # the trade's full round trip, for its P&L
     if pos["side"] == "long":
         gross = (price - entry) * qty
         book["cash"] += price * qty
     else:
         gross = (entry - price) * qty
         book["cash"] -= price * qty
-    book["cash"] -= cost
+    book["cash"] -= exit_cost  # the entry fee already left cash in _open
     pnl = round(gross - cost, 2)
     book["realized_pnl"] = round(float(book["realized_pnl"]) + pnl, 2)
     book["positions"] = [p for p in book["positions"] if p["symbol"] != pos["symbol"]]
@@ -502,3 +503,63 @@ def public_book() -> dict[str, Any]:
 @locked
 def public_small_book() -> dict[str, Any]:
     return _public(load_book(SMALL_BOOK_FILE))
+
+
+# ---------- P&L history for the board's chart ----------
+
+HISTORY_FILE = OUTPUT / "india_pnl_history.json"
+MAX_HISTORY = 8000
+HISTORY_GAP_S = 300
+
+
+@locked
+def record_history(force: bool = False) -> None:
+    """Save both books' equity now (at most every 5 minutes unless forced, e.g. after a scan)."""
+    try:
+        hist = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        hist = {"points": []}
+    now = datetime.now(IST)
+    if hist["points"] and not force:
+        last = datetime.fromisoformat(hist["points"][-1]["t"])
+        if (now - last).total_seconds() < HISTORY_GAP_S:
+            return
+    hist["points"].append({"t": now.isoformat(), "large": round(_equity(load_book(BOOK_FILE)), 2),
+                           "small": round(_equity(load_book(SMALL_BOOK_FILE)), 2)})
+    hist["points"] = hist["points"][-MAX_HISTORY:]
+    write_json_atomic(HISTORY_FILE, hist)
+
+
+def _realized_curve(book: dict[str, Any]) -> list[dict[str, Any]]:
+    """P&L after each closed trade the book still lists, for the time before snapshots began.
+    Trades older than the list are folded into the first point, so the curve ends at realized_pnl."""
+    closes = [t for t in book.get("trades", []) if t.get("action") == "CLOSE"]
+    running = float(book.get("realized_pnl") or 0) - sum(float(t.get("pnl") or 0) for t in closes)
+    out = []
+    for t in closes:
+        try:
+            when = datetime.strptime(str(t["at"]).removesuffix(" IST"), "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+        except ValueError:
+            continue
+        running += float(t.get("pnl") or 0)
+        out.append({"t": when.isoformat(), "pnl": round(running, 2), "from": "closed trades"})
+    return out
+
+
+@locked
+def pnl_history() -> dict[str, Any]:
+    """Per book: P&L vs starting cash over time. Closed-trade P&L before the first snapshot, then snapshots."""
+    try:
+        snaps = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))["points"]
+    except (FileNotFoundError, json.JSONDecodeError, KeyError):
+        snaps = []
+    out: dict[str, Any] = {}
+    for key, path in (("large", BOOK_FILE), ("small", SMALL_BOOK_FILE)):
+        book = load_book(path)
+        start = float(book.get("starting_cash") or 0)
+        first = snaps[0]["t"] if snaps else None
+        points = [p for p in _realized_curve(book) if first is None or p["t"] < first]
+        points += [{"t": s["t"], "pnl": round(float(s[key]) - start, 2), "from": "snapshot"} for s in snaps if key in s]
+        points.append({"t": datetime.now(IST).isoformat(), "pnl": round(_equity(book) - start, 2), "from": "now"})
+        out[key] = {"start": start, "sleeve": key, "points": points}
+    return out
