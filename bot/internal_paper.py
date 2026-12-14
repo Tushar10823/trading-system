@@ -63,6 +63,16 @@ def save_book(book: dict[str, Any]) -> None:
     write_json_atomic(BOOK_FILE, book)
 
 
+def _equity(book: dict[str, Any]) -> float:
+    """Cash plus what the open positions are worth now. Buys took their price out of cash and
+    shorts added theirs, so a long counts its value and a short owes its buy-back price."""
+    value = 0.0
+    for p in book["positions"]:
+        last = float(p.get("last") or p.get("entry") or 0)
+        value += last * int(p["qty"]) * (1 if p["side"] == "long" else -1)
+    return float(book["cash"]) + value
+
+
 def _to_float(value: Any) -> float | None:
     try:
         return float(value)
@@ -227,10 +237,7 @@ def apply_new_calls(calls: list[dict[str, Any]], qty: int = DEFAULT_QTY) -> tupl
         book["last_actions"][sym] = action
 
     book["cash"] = round(float(book["cash"]), 2)
-    book["equity"] = round(
-        float(book["cash"]) + sum(float(p.get("pnl") or 0) for p in book["positions"]),
-        2,
-    )
+    book["equity"] = round(_equity(book), 2)
     book["open_pnl"] = round(sum(float(p.get("pnl") or 0) for p in book["positions"]), 2)
     book["trades"] = book["trades"][-80:]
     save_book(book)
@@ -256,7 +263,7 @@ def refresh_mtm(prices: dict[str, float] | None = None) -> dict[str, Any]:
         mark_to_market(book, px)
         book["cash"] = round(float(book["cash"]), 2)
         book["open_pnl"] = round(sum(float(p.get("pnl") or 0) for p in book["positions"]), 2)
-        book["equity"] = round(float(book["cash"]) + float(book["open_pnl"]), 2)
+        book["equity"] = round(_equity(book), 2)
         book["marked_at"] = now_ist()
         save_book(book)
     return public_book()
@@ -272,8 +279,8 @@ def public_book() -> dict[str, Any]:
         "cash": round(cash, 2),
         "open_pnl": round(open_pnl, 2),
         "realized_pnl": round(float(book.get("realized_pnl") or 0), 2),
-        "equity": round(cash + open_pnl, 2),
-        "total_pnl": round(cash + open_pnl - start, 2),
+        "equity": round(_equity({**book, "cash": cash}), 2),
+        "total_pnl": round(_equity({**book, "cash": cash}) - start, 2),
         "positions": book.get("positions") or [],
         "trades": list(reversed(book.get("trades") or []))[:15],
         "armed": bool(book.get("armed")),

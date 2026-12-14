@@ -139,7 +139,13 @@ def _pos(book: dict[str, Any], symbol: str) -> dict[str, Any] | None:
 
 
 def _equity(book: dict[str, Any]) -> float:
-    return float(book["cash"]) + sum(float(p.get("pnl") or 0) for p in book["positions"])
+    """Cash plus what the open positions are worth now. Buys took their price out of cash and
+    shorts added theirs, so a long counts its value and a short owes its buy-back price."""
+    value = 0.0
+    for p in book["positions"]:
+        last = float(p.get("last") or p.get("entry") or 0)
+        value += last * int(p["qty"]) * (1 if p["side"] == "long" else -1)
+    return float(book["cash"]) + value
 
 
 def _fill_cost(price: float, qty: int, rate: float = COST_PER_SIDE) -> float:
@@ -364,7 +370,7 @@ def _apply_to_book(
 
     book["cash"] = round(float(book["cash"]), 2)
     book["open_pnl"] = round(sum(float(p.get("pnl") or 0) for p in book["positions"]), 2)
-    book["equity"] = round(float(book["cash"]) + float(book["open_pnl"]), 2)
+    book["equity"] = round(_equity(book), 2)
     book["trades"] = book["trades"][-120:]
     save_book(book)
     return book, notes
@@ -421,7 +427,7 @@ def flatten_after_hours_leftovers() -> list[str]:
     if notes:
         book["cash"] = round(float(book["cash"]), 2)
         book["open_pnl"] = round(sum(float(p.get("pnl") or 0) for p in book["positions"]), 2)
-        book["equity"] = round(float(book["cash"]) + float(book["open_pnl"]), 2)
+        book["equity"] = round(_equity(book), 2)
         save_book(book, BOOK_FILE)
     return notes
 
@@ -444,7 +450,7 @@ def _refresh_one(path: Path, prices: dict[str, float]) -> None:
     mark_to_market(book, px)
     book["cash"] = round(float(book["cash"]), 2)
     book["open_pnl"] = round(sum(float(p.get("pnl") or 0) for p in book["positions"]), 2)
-    book["equity"] = round(float(book["cash"]) + float(book["open_pnl"]), 2)
+    book["equity"] = round(_equity(book), 2)
     book["marked_at"] = now_ist()
     start = float(book.get("starting_cash") or STARTING_CASH)
     if start > 0 and (start - float(book["equity"])) / start >= KILL_SWITCH_DD:
@@ -474,8 +480,8 @@ def _public(book: dict[str, Any]) -> dict[str, Any]:
         "cash": round(cash, 2),
         "open_pnl": round(open_pnl, 2),
         "realized_pnl": round(float(book.get("realized_pnl") or 0), 2),
-        "equity": round(cash + open_pnl, 2),
-        "total_pnl": round(cash + open_pnl - start, 2),
+        "equity": round(_equity({**book, "cash": cash}), 2),
+        "total_pnl": round(_equity({**book, "cash": cash}) - start, 2),
         "starting_cash": round(start, 2),
         "currency": "INR",
         "sleeve": book.get("sleeve") or "large",
