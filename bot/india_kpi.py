@@ -50,8 +50,12 @@ def _max_drawdown(equity_points: list[float]) -> float:
 def evaluate_paper(book: dict[str, Any]) -> dict[str, Any]:
     start = float(book.get("starting_cash") or 0) or 1.0
     cash = float(book.get("cash") or start)
-    open_pnl = sum(float(p.get("pnl") or 0) for p in book.get("positions") or [])
-    equity = cash + open_pnl
+    # Buys took their price out of cash and shorts added theirs, so value each open position
+    # at its last price (a short owes its buy-back) instead of adding only its open P&L.
+    equity = cash
+    for p in book.get("positions") or []:
+        last = float(p.get("last") or p.get("entry") or 0)
+        equity += last * int(p.get("qty") or 0) * (1 if p.get("side") == "long" else -1)
     trades = list(book.get("trades") or [])
     pnls = _closed_pnls(trades)
     n = len(pnls)
