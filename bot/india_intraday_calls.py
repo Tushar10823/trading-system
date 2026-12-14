@@ -58,6 +58,7 @@ DEFAULT_WATCHLIST = [
     "BAJFINANCE",
     "MARUTI",
     "WIPRO",
+    "ETERNAL",  # formerly ZOMATO; renamed Eternal Ltd. ~Rs 400 a share, too dear for the Rs 1,000 sleeve
 ]
 
 # Cheaper liquid names for a one-day Rs 1,000 paper sleeve (qty sized to budget).
@@ -73,7 +74,6 @@ SMALL_WATCHLIST = [
     "BHEL",
     "NHPC",
     "NMDC",
-    "ZOMATO",
 ]
 SMALL_SET = {s.upper() for s in SMALL_WATCHLIST}
 
