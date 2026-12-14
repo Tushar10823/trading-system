@@ -19,8 +19,10 @@ Tune the limits at the top of this file.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -34,6 +36,17 @@ LIMITS: dict[str, dict[str, float]] = {
 # Target profit must be at least this many times the round-trip costs (1.0 = just cover them).
 MIN_EDGE_MULTIPLE = 1.0
 BLOCKED: set[str] = set()
+
+# Paper override, no code change needed: output/india_risk_settings.json
+#   {"cost_check": false}   paper books take calls whose target can't cover costs (to measure them)
+SETTINGS_FILE = Path(__file__).resolve().parent / "output" / "india_risk_settings.json"
+
+
+def cost_check_on() -> bool:
+    try:
+        return bool(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("cost_check", True))
+    except (FileNotFoundError, json.JSONDecodeError, AttributeError):
+        return True
 
 NSE_SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}$")
 
@@ -94,7 +107,7 @@ def check_entry(
         else:
             gross = move * qty
             round_trip = (price + target_px) * qty * cost_rate
-            if gross < round_trip * MIN_EDGE_MULTIPLE:
+            if cost_check_on() and gross < round_trip * MIN_EDGE_MULTIPLE:
                 reasons.append(
                     f"edge: target makes Rs {gross:.2f} but round-trip costs are Rs {round_trip:.2f}"
                 )
