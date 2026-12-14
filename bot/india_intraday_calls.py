@@ -21,6 +21,7 @@ from typing import Any
 
 import pandas as pd
 
+import tuning
 from india_market_data import (
     fetch_intraday_bars,
     is_nse_market_hours,
@@ -99,16 +100,15 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
     df5 = fetch_intraday_bars(sym, minutes=5, lookback_days=10, min_bars=40)
     price = float(df30["close"].iloc[-1])
 
-    primary = score_frame(df30)
-    confirm = score_frame(df5)
+    p = tuning.current("in")  # approved settings from the daily India tuning report, else the originals
+    primary = score_frame(df30, p)
+    confirm = score_frame(df5, p)
     action, note = decide_call(primary, confirm)
     atr = atr_value(df30)
-    stop_pct, target_pct = sl_tp_pct(price, atr, sym)
+    stop_pct, target_pct = tuning.sl_tp(price, atr, sym, p)
     # Horizon is one 30m bar: first target must be reachable in that window.
     typical = median_bar_range(df30, 20)
-    if price > 0 and typical > 0:
-        horizon_tgt = max(0.0010, min(0.35 * typical / price, target_pct))
-        target_pct = min(target_pct, horizon_tgt)
+    target_pct = tuning.horizon_target(target_pct, price, typical, p)
     if sym in WHIPPY_SYMBOLS:
         if action == "SELL" and (
             float(primary["score"]) > STRONG_SELL_SCORE or float(confirm["score"]) > STRONG_SELL_SCORE
@@ -121,7 +121,7 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
             action = "HOLD"
             note = f"Hold {sym}: weak long — need 30m and 5m score >= {STRONG_BUY_SCORE:g}"
     # If the last hour of 5m bars never leaves the SL/TP box, do not fire a new Buy/Sell.
-    if action in ("BUY", "SELL") and len(df5) >= 12:
+    if action in ("BUY", "SELL") and p["box_filter"] and len(df5) >= 12:
         window = df5.tail(12)
         span = float(window["high"].max() - window["low"].min())
         box = price * (stop_pct + target_pct)
@@ -131,6 +131,13 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
                 f"Hold {sym}: 5m range Rs {span:.1f} is inside the "
                 f"stop/target box Rs {box:.1f} — wait for a break"
             )
+    if (p["direction"] == "long" and action == "SELL") or (p["direction"] == "short" and action == "BUY"):
+        note = f"tuned: {p['direction']} calls only"
+        action = "HOLD"
+    now_ist = datetime.now(IST)
+    if p["skip_open"] and action in ("BUY", "SELL") and (now_ist.hour, now_ist.minute) < (10, 15):
+        note = "tuned: no new calls before 10:15 IST"
+        action = "HOLD"
     plan = trade_plan(action, price, stop_pct, target_pct)
 
     mtc = minutes_to_nse_close()

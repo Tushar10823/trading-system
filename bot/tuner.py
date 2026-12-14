@@ -247,31 +247,24 @@ def _grouped(trades: list[dict[str, Any]], key: str) -> dict[str, Any]:
 
 # ---------- the report ----------
 
-def run(symbols: list[str] | None = None, log=print) -> dict[str, Any]:
-    started = time.time()
-    if symbols is None:
-        import dashboard
-
-        symbols, _ = dashboard.load_watchlist()
-    symbols = sorted({s.upper() for s in symbols})
-    log(f"Tuning: replaying {len(symbols)} stocks over the last {REPLAY_DAYS} days…")
-    decisions = sorted(build_decisions(symbols, log=log), key=lambda d: (d["symbol"], d["t"]))
+def walk_forward(decisions: list[dict[str, Any]], grid: dict[str, list[Any]], current: dict[str, Any],
+                 simulate_fn, test_share: float = TEST_SHARE, min_days: int = 5) -> dict[str, Any]:
+    """Pick the best grid setting on the older days, judge it next to the current one on the newest days."""
     days = sorted({d["day"] for d in decisions})
-    if len(days) < 5:
-        raise RuntimeError(f"only {len(days)} trading days of data; need at least 5")
-    n_test = max(2, round(len(days) * TEST_SHARE))
+    if len(days) < min_days:
+        raise RuntimeError(f"only {len(days)} trading days of data; need at least {min_days}")
+    n_test = max(2, round(len(days) * test_share))
     train_days, test_days = set(days[:-n_test]), set(days[-n_test:])
     train = [d for d in decisions if d["day"] in train_days]
     test = [d for d in decisions if d["day"] in test_days]
 
     memo: dict = {}
-    current = tuning.current()
-    keys = list(GRID)
+    keys = list(grid)
     best, best_key = None, None
     tried = 0
-    for values in itertools.product(*(GRID[k] for k in keys)):
-        p = dict(zip(keys, values))
-        s = stats(simulate(train, p, memo))
+    for values in itertools.product(*(grid[k] for k in keys)):
+        p = {**current, **dict(zip(keys, values))}
+        s = stats(simulate_fn(train, p, memo))
         tried += 1
         if s["trades"] < MIN_TRAIN_TRADES:
             continue
@@ -279,13 +272,11 @@ def run(symbols: list[str] | None = None, log=print) -> dict[str, Any]:
         if best_key is None or rank > best_key:
             best, best_key = p, rank
 
-    cur_train, cur_test_trades = stats(simulate(train, current, memo)), simulate(test, current, memo)
-    cur_test = stats(cur_test_trades)
-    result: dict[str, Any] = {"params": current, "train": cur_train, "test": cur_test}
+    cur_test = stats(simulate_fn(test, current, memo))
+    result: dict[str, Any] = {"params": current, "train": stats(simulate_fn(train, current, memo)), "test": cur_test}
     suggestion = None
     if best:
-        best_test_trades = simulate(test, best, memo)
-        suggestion = {"params": best, "train": stats(simulate(train, best, memo)), "test": stats(best_test_trades)}
+        suggestion = {"params": best, "train": stats(simulate_fn(train, best, memo)), "test": stats(simulate_fn(test, best, memo))}
 
     verdict = {"adopt": False, "reason": ""}
     if not suggestion:
@@ -304,26 +295,43 @@ def run(symbols: list[str] | None = None, log=print) -> dict[str, Any]:
             verdict = {"adopt": True,
                        "reason": "Beat the current settings on days it was not tuned on, and earned more than costs."}
 
-    all_current = simulate(decisions, current, memo)
-    report = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "generated_ist": datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"),
-        "symbols": symbols,
-        "decision_points": len(decisions),
+    all_current = simulate_fn(decisions, current, memo)
+    return {
         "train_days": sorted(train_days),
         "test_days": sorted(test_days),
         "combinations_tried": tried,
-        "cost_bps_per_side": COST_BPS_PER_SIDE,
         "current": result,
         "suggested": suggestion,
         "verdict": verdict,
         "current_by_symbol": _grouped(all_current, "symbol"),
         "current_by_hour": _grouped(all_current, "hour"),
-        "approved": tuning.approved_info(),
+    }
+
+
+def run(symbols: list[str] | None = None, log=print) -> dict[str, Any]:
+    started = time.time()
+    if symbols is None:
+        import dashboard
+
+        symbols, _ = dashboard.load_watchlist()
+    symbols = sorted({s.upper() for s in symbols})
+    log(f"Tuning: replaying {len(symbols)} stocks over the last {REPLAY_DAYS} days…")
+    decisions = sorted(build_decisions(symbols, log=log), key=lambda d: (d["symbol"], d["t"]))
+    wf = walk_forward(decisions, GRID, tuning.current("us"), simulate)
+    report = {
+        "market": "us",
+        "label": "US",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_ist": datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"),
+        "symbols": symbols,
+        "decision_points": len(decisions),
+        "cost_bps_per_side": COST_BPS_PER_SIDE,
+        **wf,
+        "approved": tuning.approved_info("us"),
         "seconds": round(time.time() - started, 1),
     }
     write_json_atomic(REPORT_FILE, report)
-    log(f"Tuning report written in {report['seconds']}s: {verdict['reason']}")
+    log(f"Tuning report written in {report['seconds']}s: {wf['verdict']['reason']}")
     return report
 
 

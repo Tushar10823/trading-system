@@ -33,6 +33,9 @@
   .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); } .chg { color: var(--warn); font-weight: 600; }
   .note { color: var(--muted); font-size: 13px; }
   .err { color: var(--down); margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; }
+  .seg button.on { background: var(--line); color: var(--ink); }
   @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } main { padding: 14px 16px 40px; } }
 </style>
 </head>
@@ -40,10 +43,11 @@
 <main>
   <div class="head">
     <div>
-      <h1>Bot tuning report</h1>
+      <h1 id="title">Bot tuning report</h1>
       <p class="sub" id="sub">Loading…</p>
     </div>
     <div class="actions">
+      <div class="seg"><button data-m="us" onclick="pickMarket('us')">US</button><button data-m="in" onclick="pickMarket('in')">India</button></div>
       <button id="approve" onclick="approve()" disabled>Approve suggested settings</button>
       <button id="revert" class="ghost" onclick="revert()" hidden>Back to original settings</button>
       <button id="run" class="ghost" onclick="runNow()">Run now</button>
@@ -55,11 +59,13 @@
   <div class="card"><h2>Settings</h2><div id="settings"></div></div>
   <div class="grid2">
     <div class="card"><h2>Current settings, by stock (whole window)</h2><div id="by-symbol"></div></div>
-    <div class="card"><h2>Current settings, by New York time</h2><div id="by-hour"></div></div>
+    <div class="card"><h2 id="hour-title">Current settings, by New York time</h2><div id="by-hour"></div></div>
   </div>
   <p class="note">Every half hour of the last ~3 weeks is replayed with the bot's own rules, using only data available at that
     moment; each call is graded on the next 30 minutes of 1-minute bars, after 0.02% costs per side. Settings are chosen on the
-    older days and judged on the newest days only. The aim is profit after costs, not win rate: a 90% win rate can still lose
+    older days and judged on the newest days only. US calls are graded on 1-minute bars after 0.02% costs a side; NSE calls on
+    5-minute bars (Yahoo keeps only a week of 1-minute NSE data) after 0.08% a side (0.20% for the small-name sleeve), and NSE
+    calls whose target cannot cover the round-trip costs never trade, as in the live risk check. The aim is profit after costs, not win rate: a 90% win rate can still lose
     money if the losses are bigger than the wins. A few weeks of data is a small sample; past results do not guarantee future ones.
     Nothing changes in the live bot until you approve. Not financial advice.</p>
 </main>
@@ -73,10 +79,21 @@
     stop_atr: ["Stop distance", v => `${v}× ATR`],
     target_atr: ["Target distance", v => `${v}× ATR`],
     max_target_pct: ["Target cap", v => `${(v * 100).toFixed(2)}%`],
-    skip_open: ["Skip 10:00 call", v => v ? "yes" : "no"],
+    skip_open: ["Skip the first call after the open", v => v ? "yes" : "no"],
     drop: ["Indicator left out", v => v || "none"],
+    horizon_mult: ["Target cap vs a typical 30-min bar", v => v == null ? "off" : `${v}×`],
+    box_filter: ["Hold when price is stuck in the box", v => v ? "on" : "off"],
   };
   let data = null;
+  let market = "us";
+  try { market = localStorage.getItem("tuning-market") || "us"; } catch (e) {}
+
+  function pickMarket(m) {
+    market = m;
+    try { localStorage.setItem("tuning-market", m); } catch (e) {}
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+    load();
+  }
 
   function statRows(blocks) {
     const rows = [
@@ -101,17 +118,23 @@
 
   function render() {
     const r = data.report, st = data.status, ap = data.approved;
+    const isIn = data.market === "in";
+    document.getElementById("title").textContent = isIn ? "India bot tuning report" : "US bot tuning report";
+    document.getElementById("hour-title").textContent = `Current settings, by ${isIn ? "IST" : "New York"} time`;
     document.getElementById("revert").hidden = !ap;
     document.getElementById("run").disabled = st.running;
     document.getElementById("run").textContent = st.running ? "Running… (a few minutes)" : "Run now";
     document.getElementById("err").textContent = st.error ? "Last run failed: " + st.error : "";
     if (!r) {
-      document.getElementById("sub").textContent = st.running ? "Building the first report…" : "No report yet. It runs after each US close, or press Run now.";
+      document.getElementById("sub").textContent = st.running ? "Building the first report… (several minutes)" :
+        `No report yet. It runs 30 minutes after each ${isIn ? "NSE" : "US"} close, or press Run now.`;
+      ["verdict", "compare", "settings", "by-symbol", "by-hour"].forEach(id => document.getElementById(id).innerHTML = "");
       return;
     }
     document.getElementById("sub").textContent =
       `Built ${r.generated_ist} · ${r.symbols.length} stocks · ${r.decision_points} replayed decisions · ${r.combinations_tried} setting combinations · ` +
       `train ${r.train_days[0]} → ${r.train_days.at(-1)}, test ${r.test_days[0]} → ${r.test_days.at(-1)}` +
+      (r.graded_on ? ` · graded on ${r.graded_on}` : "") +
       (ap ? ` · live bot uses settings approved ${new Date(ap.approved_at).toLocaleString()}` : " · live bot uses its original settings");
     const v = r.verdict;
     const box = document.getElementById("verdict");
@@ -125,32 +148,32 @@
       ["Suggested · train", s && s.train], ["Suggested · test", s && s.test],
     ]);
     document.getElementById("settings").innerHTML = `<table><tr><th>Setting</th><th>Current</th><th>Suggested</th></tr>${
-      Object.keys(NAMES).map(k => { const [label, f] = NAMES[k]; const cur = f(c.params[k]); const sug = s ? f(s.params[k]) : "—";
+      Object.keys(NAMES).filter(k => k in c.params).map(k => { const [label, f] = NAMES[k]; const cur = f(c.params[k]); const sug = s ? f(s.params[k]) : "—";
         return `<tr><td>${label}</td><td>${esc(cur)}</td><td class="${s && cur !== sug ? "chg" : ""}">${esc(sug)}</td></tr>`; }).join("")}</table>`;
     document.getElementById("by-symbol").innerHTML = groupTable(r.current_by_symbol, "Stock");
     document.getElementById("by-hour").innerHTML = groupTable(r.current_by_hour, "Time (NY)");
   }
 
   async function load() {
-    try { data = await fetch("api/report", { cache: "no-store" }).then(r => r.json()); render(); }
+    try { data = await fetch("api/report?market=" + market, { cache: "no-store" }).then(r => r.json()); render(); }
     catch (e) { document.getElementById("err").textContent = e.message; }
   }
   async function post(path) {
-    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ market }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.statusText);
     return j;
   }
   async function runNow() { try { await post("api/run"); } catch (e) { document.getElementById("err").textContent = e.message; } load(); }
   async function approve() {
-    if (!confirm("Use the suggested settings in the live US bot from its next scan? You can go back at any time.")) return;
+    if (!confirm(`Use the suggested settings in the live ${market === "in" ? "India" : "US"} bot from its next scan? You can go back at any time.`)) return;
     try { await post("api/approve"); } catch (e) { document.getElementById("err").textContent = e.message; } load();
   }
   async function revert() {
     if (!confirm("Go back to the bot's original settings?")) return;
     try { await post("api/revert"); } catch (e) { document.getElementById("err").textContent = e.message; } load();
   }
-  load();
+  pickMarket(market);
   setInterval(load, 20000);
 </script>
 </body>

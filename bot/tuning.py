@@ -1,19 +1,27 @@
 """
-The US board's tunable settings: the defaults below, or the set you approved
-from the daily tuning report (output/tuning_approved.json).
+The boards' tunable settings: the defaults below, or the set you approved from
+the daily tuning report, one file per market:
 
+  us   output/tuning_approved.json         (tuner.py, US board)
+  in   output/tuning_approved_india.json   (tuner_india.py, NSE board)
+
+Shared settings:
   threshold       indicator score needed for BUY (>= +threshold) or SELL (<= -threshold),
                   on both the 30-minute and 5-minute charts
   direction       "both", "long" (no new SELL calls) or "short" (no new BUY calls)
   stop_atr        stop distance as a multiple of the 30-minute ATR
   target_atr      target distance as a multiple of the 30-minute ATR
   max_target_pct  cap on the target distance (whippy names keep their wider cap)
-  skip_open       no new calls before 10:30 New York (the noisy first hour's first half)
+  skip_open       no new calls in the first half hour after the open
+                  (US: before 10:30 New York; NSE: before 10:15 IST)
   drop            one indicator left out of the score, or None
+NSE board only:
+  horizon_mult    target capped at this many times a typical 30-minute bar's range
+                  (None: no cap), so it can be reached inside one window
+  box_filter      hold when the last hour of 5-minute bars stayed inside the stop/target box
 
-intraday_calls.analyze_symbol and tuner.py both read these, so the replay and
-the live bot follow the same rules. With nothing approved, the defaults are the
-bot's original constants and it behaves exactly as before.
+With nothing approved, the defaults are the boards' original constants and they
+behave exactly as before.
 """
 
 from __future__ import annotations
@@ -25,7 +33,7 @@ from typing import Any
 
 from json_store import write_json_atomic
 
-APPROVED_FILE = Path(__file__).resolve().parent / "output" / "tuning_approved.json"
+OUTPUT = Path(__file__).resolve().parent / "output"
 
 DEFAULTS: dict[str, Any] = {
     "threshold": 1.0,
@@ -36,43 +44,62 @@ DEFAULTS: dict[str, Any] = {
     "skip_open": False,
     "drop": None,
 }
+MARKETS: dict[str, dict[str, Any]] = {
+    "us": {"file": OUTPUT / "tuning_approved.json", "defaults": dict(DEFAULTS)},
+    "in": {"file": OUTPUT / "tuning_approved_india.json",
+           "defaults": {**DEFAULTS, "horizon_mult": 0.35, "box_filter": True}},
+}
+APPROVED_FILE = MARKETS["us"]["file"]  # the US file, kept under its old name
 
-_cache: dict[str, Any] = {"mtime": None, "params": dict(DEFAULTS)}
+_cache: dict[str, dict[str, Any]] = {}
 
 
-def current() -> dict[str, Any]:
+def _file(market: str) -> Path:
+    return APPROVED_FILE if market == "us" else MARKETS[market]["file"]
+
+
+def defaults(market: str = "us") -> dict[str, Any]:
+    return dict(MARKETS[market]["defaults"])
+
+
+def current(market: str = "us") -> dict[str, Any]:
     """Approved settings if any (re-read when the file changes), else the defaults."""
+    base = defaults(market)
+    path = _file(market)
     try:
-        mtime = APPROVED_FILE.stat().st_mtime
+        mtime = path.stat().st_mtime
     except FileNotFoundError:
-        _cache.update(mtime=None, params=dict(DEFAULTS))
-        return dict(DEFAULTS)
-    if mtime != _cache["mtime"]:
+        _cache.pop(market, None)
+        return base
+    cached = _cache.get(market)
+    if not cached or cached["mtime"] != mtime or cached["path"] != path:
         try:
-            doc = json.loads(APPROVED_FILE.read_text(encoding="utf-8"))
-            params = {**DEFAULTS, **{k: v for k, v in doc.get("params", {}).items() if k in DEFAULTS}}
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            params = {**base, **{k: v for k, v in doc.get("params", {}).items() if k in base}}
         except (OSError, json.JSONDecodeError):
-            params = dict(DEFAULTS)
-        _cache.update(mtime=mtime, params=params)
-    return dict(_cache["params"])
+            params = base
+        cached = _cache[market] = {"mtime": mtime, "path": path, "params": params}
+    return dict(cached["params"])
 
 
-def approved_info() -> dict[str, Any] | None:
+def approved_info(market: str = "us") -> dict[str, Any] | None:
     try:
-        return json.loads(APPROVED_FILE.read_text(encoding="utf-8"))
+        return json.loads(_file(market).read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return None
 
 
-def approve(params: dict[str, Any], note: str = "") -> dict[str, Any]:
-    clean = {k: params[k] for k in DEFAULTS if k in params}
-    doc = {"params": {**DEFAULTS, **clean}, "approved_at": datetime.now(timezone.utc).isoformat(), "note": note}
-    write_json_atomic(APPROVED_FILE, doc)
+def approve(params: dict[str, Any], note: str = "", market: str = "us") -> dict[str, Any]:
+    base = defaults(market)
+    clean = {k: params[k] for k in base if k in params}
+    doc = {"market": market, "params": {**base, **clean},
+           "approved_at": datetime.now(timezone.utc).isoformat(), "note": note}
+    write_json_atomic(_file(market), doc)
     return doc
 
 
-def revert() -> None:
-    APPROVED_FILE.unlink(missing_ok=True)
+def revert(market: str = "us") -> None:
+    _file(market).unlink(missing_ok=True)
 
 
 def sl_tp(price: float, atr: float, symbol: str, p: dict[str, Any] | None = None) -> tuple[float, float]:
@@ -90,3 +117,10 @@ def sl_tp(price: float, atr: float, symbol: str, p: dict[str, Any] | None = None
     if target_pct < stop_pct * 1.1:
         target_pct = ic.clip_pct(stop_pct * 1.15, ic.MIN_TARGET_PCT, max_tgt)
     return stop_pct, target_pct
+
+
+def horizon_target(target_pct: float, price: float, typical_range: float, p: dict[str, Any]) -> float:
+    """NSE horizon rule: target no further than horizon_mult x a typical 30-minute bar (min 0.10%)."""
+    if p.get("horizon_mult") is None or price <= 0 or typical_range <= 0:
+        return target_pct
+    return min(target_pct, max(0.0010, min(p["horizon_mult"] * typical_range / price, target_pct)))
