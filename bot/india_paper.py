@@ -18,6 +18,7 @@ from india_intraday_calls import SMALL_SET
 from india_market_data import is_nse_market_hours
 from india_risk import check_entry
 from json_store import locked, write_json_atomic
+from tuning import hold_minutes
 
 OUTPUT = Path(__file__).resolve().parent / "output"
 BOOK_FILE = OUTPUT / "india_paper.json"
@@ -155,7 +156,7 @@ def _fill_cost(price: float, qty: int, rate: float = COST_PER_SIDE) -> float:
 def _age_minutes(pos: dict[str, Any]) -> float:
     raw = pos.get("opened_at")
     if not raw:
-        return float(HORIZON_MINUTES)
+        return float(hold_minutes("in"))
     try:
         dt = datetime.fromisoformat(str(raw))
         if dt.tzinfo is None:
@@ -226,7 +227,9 @@ def mark_to_market(book: dict[str, Any], prices: dict[str, float]) -> list[str]:
         elif hit_tp:
             fill = target if target is not None else px
             notes.append(_close(book, pos, fill, "TARGET"))
-        elif _age_minutes(pos) >= HORIZON_MINUTES and float(pos.get("pnl") or 0) > 0:
+        elif _age_minutes(pos) >= hold_minutes("in"):
+            # The hold time is up: close at the market, win or lose, the way the tuner
+            # and the scorecard grade it (before 14 Dec only winners were closed here).
             notes.append(_close(book, pos, px, "TIME"))
     return notes
 

@@ -114,10 +114,14 @@ def _stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(rows)
     wins = sum(1 for r in rows if r.get("result") == "win")
     nets = [r.get("move_pct", 0) - 2 * r.get("cost_bps", 0) / 100 for r in rows]
+    net_wins = sum(1 for x in nets if x > 0)
     return {
         "calls": n,
         "wins": wins,
         "win_rate": round(100 * wins / n, 1) if n else None,
+        # A win that the round-trip costs turn into a loss is not a win for the account.
+        "net_wins": net_wins,
+        "net_win_rate": round(100 * net_wins / n, 1) if n else None,
         "targets": sum(1 for r in rows if r["status"] == "target"),
         "stops": sum(1 for r in rows if r["status"] == "stop"),
         "timeouts": sum(1 for r in rows if r["status"] == "timeout"),
@@ -129,10 +133,11 @@ def _stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
 class Scorecard:
     def __init__(self, market: str, label: str, path: Path, is_open: Callable[[datetime], bool],
                  fetch: BarsFetcher, tz: ZoneInfo, tz_label: str, cost_bps: Callable[[dict[str, Any]], float],
-                 closed_reason: Callable[[], str]):
+                 closed_reason: Callable[[], str], window: Callable[[], int] = lambda: WINDOW_MIN):
         self.market, self.label, self.path = market, label, path
         self.is_open, self.fetch, self.tz, self.tz_label = is_open, fetch, tz, tz_label
         self.cost_bps, self.closed_reason = cost_bps, closed_reason
+        self.window = window  # minutes each call gets before it is graded
 
     def _load(self) -> dict[str, Any]:
         try:
@@ -170,6 +175,7 @@ class Scorecard:
                 "note": c.get("confidence", ""),
                 "sleeve": c.get("sleeve", ""),
                 "cost_bps": self.cost_bps(c),
+                "window_min": int(self.window()),
                 "status": "open",
             })
             open_keys.add((sym, action))
@@ -188,7 +194,7 @@ class Scorecard:
             if call["status"] != "open":
                 continue
             start = datetime.fromisoformat(call["called_at"])
-            end = start + timedelta(minutes=WINDOW_MIN)
+            end = start + timedelta(minutes=int(call.get("window_min") or WINDOW_MIN))
             if now < end:
                 continue
             try:
@@ -232,7 +238,7 @@ class Scorecard:
             "hour_label": self.tz_label,
             "market_open": self.is_open(datetime.now(timezone.utc)),
             "closed_reason": self.closed_reason(),
-            "window_min": WINDOW_MIN,
+            "window_min": int(self.window()),
             "overall": _stats(done),
             "open": sum(1 for c in data["calls"] if c["status"] == "open"),
             "by_symbol": {k: _stats(v) for k, v in sorted(by["symbol"].items())},
@@ -254,7 +260,8 @@ def _nse_closed_reason() -> str:
 US = Scorecard("us", "US", SCORECARD_FILE, nyse_calendar.is_open, alpaca_1min_bars, ET, "New York",
                lambda c: 2.0, nyse_calendar.closed_reason)
 INDIA = Scorecard("in", "India (NSE)", OUTPUT / "call_scorecard_india.json", nse_is_open, yahoo_nse_1min_bars, IST, "IST",
-                  lambda c: 20.0 if c.get("sleeve") == "small" else 8.0, _nse_closed_reason)
+                  lambda c: 20.0 if c.get("sleeve") == "small" else 8.0, _nse_closed_reason,
+                  window=lambda: __import__("tuning").hold_minutes("in"))  # the tuned NSE hold time
 
 
 # The US card through the old module-level names.

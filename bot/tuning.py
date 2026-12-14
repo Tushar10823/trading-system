@@ -19,6 +19,8 @@ NSE board only:
   horizon_mult    target capped at this many times a typical 30-minute bar's range
                   (None: no cap), so it can be reached inside one window
   box_filter      hold when the last hour of 5-minute bars stayed inside the stop/target box
+  hold_min        minutes a paper trade (and a scorecard call) gets to reach its stop or target
+                  before it is closed at the market (30 = the original one-window rule)
 
 With nothing approved, the defaults are the boards' original constants and they
 behave exactly as before.
@@ -47,7 +49,7 @@ DEFAULTS: dict[str, Any] = {
 MARKETS: dict[str, dict[str, Any]] = {
     "us": {"file": OUTPUT / "tuning_approved.json", "defaults": dict(DEFAULTS)},
     "in": {"file": OUTPUT / "tuning_approved_india.json",
-           "defaults": {**DEFAULTS, "horizon_mult": 0.35, "box_filter": True}},
+           "defaults": {**DEFAULTS, "horizon_mult": 0.35, "box_filter": True, "hold_min": 30}},
 }
 APPROVED_FILE = MARKETS["us"]["file"]  # the US file, kept under its old name
 
@@ -117,6 +119,14 @@ def sl_tp(price: float, atr: float, symbol: str, p: dict[str, Any] | None = None
     if target_pct < stop_pct * 1.1:
         target_pct = ic.clip_pct(stop_pct * 1.15, ic.MIN_TARGET_PCT, max_tgt)
     return stop_pct, target_pct
+
+
+def hold_minutes(market: str = "in") -> int:
+    """How long a trade gets before it is closed at the market (NSE board only; 30 elsewhere)."""
+    try:
+        return int(current(market).get("hold_min") or 30)
+    except (KeyError, TypeError, ValueError):
+        return 30
 
 
 def horizon_target(target_pct: float, price: float, typical_range: float, p: dict[str, Any]) -> float:

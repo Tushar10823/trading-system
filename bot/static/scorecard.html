@@ -72,7 +72,8 @@
       `Each BUY / SELL is graded ${d.window_min} minutes after the call. ${d.open} call(s) waiting to be graded.` +
       (d.market_open === false && d.closed_reason ? ` Market closed now (${d.closed_reason}): new calls are recorded once it opens.` : "");
     document.getElementById("tiles").innerHTML = [
-      ["Graded calls", o.calls], ["Win rate", rate(o)], ["Targets hit", o.targets], ["Stops hit", o.stops],
+      ["Graded calls", o.calls], ["Win rate", rate(o)],
+      ["Win rate after costs", o.net_win_rate == null ? "—" : o.net_win_rate + "%"], ["Targets hit", o.targets], ["Stops hit", o.stops],
       ["Timed out", o.timeouts], ["Avg move / call", pct(o.avg_move_pct)],
       ["After costs / call", `<span class="${o.avg_net_pct > 0 ? "win" : o.avg_net_pct < 0 ? "loss" : ""}">${pct(o.avg_net_pct)}</span>`],
     ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");

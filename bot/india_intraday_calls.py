@@ -152,7 +152,7 @@ def analyze_symbol(symbol: str) -> dict[str, Any]:
     wait_min = (
         0
         if action in ("HOLD", "EXIT")
-        else min(HOLD_MINUTES, max(mtc, 0) if is_nse_market_hours() else HOLD_MINUTES)
+        else min(p.get("hold_min") or HOLD_MINUTES, max(mtc, 0) if is_nse_market_hours() else p.get("hold_min") or HOLD_MINUTES)
     )
     wait_until_dt = datetime.now(IST) + timedelta(minutes=wait_min) if wait_min else None
     wait_until = wait_until_dt.strftime("%H:%M IST") if wait_until_dt else "-"

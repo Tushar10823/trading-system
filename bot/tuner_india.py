@@ -11,7 +11,8 @@ Same idea as the US report, with the NSE board's own rules:
   2. The live rules apply: the horizon cap on targets, the 5-minute box filter,
      the whippy-name rule, and india_risk's cost rule (a target that cannot
      cover the round trip never trades).
-  3. Grade each call on the next 30 minutes of 5-minute bars (Yahoo keeps only
+  3. Grade each call on the 5-minute bars of its hold time (hold_min: 30, 90 or
+     240 minutes, never past 15:20 IST) (Yahoo keeps only
      ~7 days of 1-minute NSE bars, but ~60 days of 5-minute ones). A 5-minute
      bar touching both stop and target counts as the stop. Costs: 0.08% a side
      for large caps, 0.20% for the Rs 1,000 small-name sleeve.
@@ -37,19 +38,26 @@ from tuner import _labels, _signal, stats, walk_forward
 OUTPUT = Path(__file__).resolve().parent / "output"
 REPORT_FILE = OUTPUT / "tuning_report_india.json"
 REPLAY_DAYS = 35
-WINDOW_MIN = 30
+WINDOW_MIN = 30          # the shortest hold
+MAX_HOLD_MIN = 240       # each decision keeps up to this many minutes of bars
+LAST_EXIT = (15, 20)     # trades still open are closed here, before the 15:30 flatten
 COST_BPS = {"large": 8.0, "small": 20.0}
 BOX_SHARE = 0.85
 
+# 14 Dec 2026 lesson: 30-minute targets capped near 0.1-0.2% (below the 0.16% round trip)
+# against 0.4% stops lost on almost every trade. The grid now also tries bigger targets,
+# no horizon cap and longer holds, so the tuner can find trades worth their costs.
 GRID: dict[str, list[Any]] = {
     "threshold": [1.0, 2.0, 3.0],
     "direction": ["both", "long", "short"],
-    "stop_atr": [0.6, 0.8, 1.2],
-    "target_atr": [0.7, 1.0, 1.5],
-    "horizon_mult": [0.35, 0.7, None],
+    "stop_atr": [0.8, 1.2, 2.0],
+    "target_atr": [0.7, 1.5, 3.0],
+    "max_target_pct": [0.004, 0.015],
+    "horizon_mult": [0.35, None],
     "box_filter": [True, False],
     "skip_open": [False, True],
-    "drop": [None, "EMA crossover", "RSI(14)", "MACD", "Bollinger Bands(20,2)", "Volume vs 20d avg"],
+    "drop": [None, "Bollinger Bands(20,2)", "Volume vs 20d avg"],
+    "hold_min": [30, 90, 240],
 }
 
 
@@ -94,7 +102,9 @@ def build_decisions(symbols: list[str], now: datetime | None = None, log=print) 
                     continue
                 s30 = df30[end30 <= t].tail(200)
                 s5 = df5[end5 <= t].tail(300)
-                path = df5[(df5["date"] >= t) & (df5["date"] < t + pd.Timedelta(minutes=WINDOW_MIN))]
+                stop_at = min(t + pd.Timedelta(minutes=MAX_HOLD_MIN),
+                              pd.Timestamp(t_ist.replace(hour=LAST_EXIT[0], minute=LAST_EXIT[1]).astimezone(timezone.utc)))
+                path = df5[(df5["date"] >= t) & (df5["date"] < stop_at)]
                 if len(s30) < 40 or len(s5) < 40 or path.empty:
                     continue
                 last12 = s5.tail(12)
@@ -154,17 +164,19 @@ def simulate(decisions: list[dict[str, Any]], p: dict[str, Any], memo: dict) -> 
         action, stop_pct, target_pct = plan(dec, p)
         if action == "HOLD":
             continue
-        key = (id(dec), action, round(stop_pct, 6), round(target_pct, 6))
+        hold = int(p.get("hold_min") or WINDOW_MIN)
+        bars = dec["path"][: max(1, hold // 5)]
+        key = (id(dec), action, round(stop_pct, 6), round(target_pct, 6), len(bars))
         if key not in memo:
             px, buy = dec["price"], action == "BUY"
             g = grade_one({"action": action, "entry": px,
                            "stop": px * (1 - stop_pct) if buy else px * (1 + stop_pct),
-                           "target": px * (1 + target_pct) if buy else px * (1 - target_pct)}, dec["path"])
+                           "target": px * (1 + target_pct) if buy else px * (1 - target_pct)}, bars)
             net = g["move_pct"] - 2 * COST_BPS[dec["sleeve"]] / 100
             memo[key] = {"status": g["status"], "gross_pct": g["move_pct"], "net_pct": round(net, 4)}
         trades.append({"symbol": dec["symbol"], "day": dec["day"], "hour": dec["t"].strftime("%H:%M"),
                        "action": action, **memo[key]})
-        busy[dec["symbol"]] = dec["t"] + timedelta(minutes=WINDOW_MIN)
+        busy[dec["symbol"]] = dec["t"] + timedelta(minutes=5 * len(bars))
     return trades
 
 
