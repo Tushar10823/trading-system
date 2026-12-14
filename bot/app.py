@@ -33,6 +33,7 @@ REPO_ROOT = ROOT.parent
 APP_HTML = ROOT / "static" / "app.html"
 DESK_HTML = ROOT / "trader_desk" / "index.html"
 SCORECARD_HTML = ROOT / "static" / "scorecard.html"
+SWING_HTML = ROOT / "static" / "india_swing.html"
 PORTFOLIO_HTML = ROOT / "static" / "portfolio.html"
 TUNING_HTML = ROOT / "static" / "tuning.html"
 LOOPBACK = {"127.0.0.1", "::1"}
@@ -122,6 +123,49 @@ def tuning_loop(markets: tuple[str, ...]) -> None:
         time.sleep(600)
 
 
+SWING = {"running": False, "error": ""}
+
+
+def _swing_job(kind: str) -> None:
+    import india_swing
+
+    SWING["running"], SWING["error"] = kind, ""
+    try:
+        india_swing.backtest(log=lambda m: print("  " + m, flush=True)) if kind == "backtest" \
+            else india_swing.scan(log=lambda m: print(m, flush=True))
+    except Exception as exc:  # noqa: BLE001
+        SWING["error"] = f"{kind}: {exc}"
+        print(f"  SWING {kind} failed: {exc}", flush=True)
+    finally:
+        SWING["running"] = False
+
+
+def swing_loop() -> None:
+    """India swing book: one scan a trading day at 15:15 IST (fills at that price, like a
+    close order), and the walk-forward backtest rebuilt once a week after the close."""
+    from datetime import datetime, timedelta
+
+    import india_swing
+    from call_scorecard import IST, nse_is_open
+
+    while True:
+        try:
+            now = datetime.now(IST)
+            book = india_swing.load_book()
+            if SWING["running"]:
+                pass
+            elif nse_is_open(now) and (now.hour, now.minute) >= (15, 15) and \
+                    not str(book.get("last_scan", "")).startswith(now.strftime("%Y-%m-%d")):
+                _swing_job("scan")
+            rep = india_swing.last_report()
+            old = not rep or datetime.now(IST) - datetime.fromisoformat(rep["generated_at"]).astimezone(IST) > timedelta(days=7)
+            if old and not SWING["running"] and now.weekday() < 5 and (now.hour, now.minute) >= (16, 30):
+                _swing_job("backtest")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  SWING schedule check failed: {exc}", flush=True)
+        time.sleep(120)
+
+
 def start_india(interval: int) -> None:
     symbols = india.session_watchlist()
     india.restore_from_prev()
@@ -137,6 +181,7 @@ def start_india(interval: int) -> None:
         print(f"Could not flatten NSE after-hours leftovers: {exc}")
     threading.Thread(target=india.loop, args=(symbols, interval), daemon=True).start()
     threading.Thread(target=india._live_marks, daemon=True).start()
+    threading.Thread(target=swing_loop, daemon=True).start()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -250,6 +295,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, pnl_history())
             if sub in ("/scorecard", "/scorecard/"):
                 return self._send(200, SCORECARD_HTML.read_bytes(), "text/html; charset=utf-8")
+            if sub in ("/swing", "/swing/"):
+                return self._send(200, SWING_HTML.read_bytes(), "text/html; charset=utf-8")
+            if sub == "/api/swing":
+                import india_swing
+
+                rep = india_swing.last_report() or {}
+                return self._send(200, {"book": india_swing.public_book(), "job": SWING,
+                                        "report": {k: rep.get(k) for k in ("generated_ist", "train_period", "test_period",
+                                                                           "settings_tried", "positive_on_both", "verdict", "current",
+                                                                           "cost_pct_per_side", "symbols", "top")},
+                                        "portfolio": rep.get("portfolio")})
 
         if path.startswith("/portfolio/"):
             # Account balances and holdings: this PC only, like the tools.
@@ -326,6 +382,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if path == "/in/api/scan" and ENABLED["in"]:
             india.WAKE.set()
+            return self._send(200, {"ok": True})
+        if path in ("/in/api/swing/scan", "/in/api/swing/backtest") and ENABLED["in"]:
+            if not self._tools_allowed():
+                return
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._send(415, {"error": "JSON only"})
+            if SWING["running"]:
+                return self._send(409, {"error": f"{SWING['running']} already running"})
+            threading.Thread(target=_swing_job, args=(path.rsplit("/", 1)[1],), daemon=True).start()
             return self._send(200, {"ok": True})
 
         if path in ("/tuning/api/run", "/tuning/api/approve", "/tuning/api/revert"):

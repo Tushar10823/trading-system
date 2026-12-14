@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India swing book</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #171e26; --line: #2a3440; --text: #e8eef4; --muted: #8b9aab;
+    --win: #3dd68c; --loss: #ff6b6b;
+    --series-1: #338ced; /* swing book (dark categorical slot 1, validated on --panel) */
+    --series-2: #e76624; /* Nifty 50 (slot 2) */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 22px 40px; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 10px; }
+  .sub { color: var(--muted); font-size: 13px; max-width: 900px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button:hover { border-color: var(--muted); }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { color: var(--muted); font-size: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .tile .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .win { color: var(--win); } .loss { color: var(--loss); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.n, th.n { text-align: right; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .verdict { padding: 10px 12px; border-left: 3px solid var(--muted); background: var(--panel); border-radius: 4px; margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 2px 0 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: 260px; display: block; }
+  .tip { position: absolute; pointer-events: none; background: #0b0f14; border: 1px solid var(--line); border-radius: 6px;
+         padding: 6px 8px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; }
+  .tip b { font-weight: 600; }
+  .empty { color: var(--muted); padding: 10px 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>India swing book <span class="msg">(paper money, ₹10,00,000)</span></h1>
+  <div class="sub" id="rule"></div>
+  <div class="bar">
+    <button id="btn-scan" onclick="run('scan')">Scan now</button>
+    <button id="btn-bt" onclick="run('backtest')">Rerun backtest</button>
+    <span class="msg" id="job"></span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Open positions</h2>
+  <div class="card" id="positions"></div>
+
+  <h2>Today's signals</h2>
+  <div class="card" id="signals"></div>
+
+  <h2>Backtest: this rule vs holding the Nifty 50</h2>
+  <div class="verdict" id="verdict"></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Swing book (this rule)</span><span><i style="background:var(--series-2)"></i>Nifty 50, held</span></div>
+      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Backtest equity: swing book vs Nifty 50"></svg><div class="tip" id="tip"></div></div>
+      <details><summary>Table view</summary><div id="chart-table"></div></details>
+    </div>
+    <div class="card" id="bt-stats"></div>
+  </div>
+
+  <h2>Trade log</h2>
+  <div class="card" id="trades"></div>
+
+<script>
+const inr = v => v == null ? "—" : "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
+const cls = v => v > 0 ? "win" : v < 0 ? "loss" : "";
+let last = null;
+
+function ruleText(s) {
+  if (!s) return "";
+  const parts = s.family === "pullback"
+    ? [`Buy a Nifty 50 stock whose 2-day RSI drops below ${s.rsi_entry}`, s.trend_filter ? "while it is above its 200-day average" : ""]
+    : [`Buy a new ${s.channel}-day high`, s.trend_filter ? "above the 200-day average" : ""];
+  if (s.market_filter) parts.push("and only while the Nifty 50 is above its own 200-day average");
+  const exit = s.family === "pullback" ? "Sell when it closes back above its 5-day average" : `Sell on a close below the ${s.channel / 2}-day low`;
+  return parts.filter(Boolean).join(" ") + `. ${exit}, or after ${s.max_hold} trading days` +
+    (s.stop_atr ? `, with a stop ${s.stop_atr}× ATR below the entry` : " (no stop-loss)") +
+    `. Long only, up to ${last?.book?.max_positions || 10} positions of a tenth of the book each, filled at the 15:15 IST price. Costs ${last?.book?.cost_pct_per_side ?? 0.15}% a side.`;
+}
+
+async function run(kind) {
+  const m = document.getElementById("job");
+  m.textContent = kind === "scan" ? "Scanning…" : "Rerunning the backtest (about a minute)…";
+  try {
+    const r = await fetch(`../api/swing/${kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const j = await r.json();
+    if (!r.ok) m.textContent = j.error || "Failed";
+  } catch (e) { m.textContent = "Failed: " + e; }
+  setTimeout(load, 3000);
+}
+
+function drawChart(pf) {
+  const svg = document.getElementById("svg"), tip = document.getElementById("tip");
+  const a = pf?.all?.curve || [], b = pf?.nifty_all?.curve || [];
+  if (!a.length) { svg.outerHTML = '<div class="empty">No backtest yet.</div>'; return; }
+  const W = svg.clientWidth || 600, H = 260, L = 64, R = 92, T = 10, B = 26;
+  const bmap = new Map(b.map(p => [p.date, p.equity]));
+  const dates = a.map(p => p.date);
+  // the Nifty curve is sampled on its own dates: carry its last value onto the book's dates
+  // (the latest Nifty point on or before each date; both curves are sampled ~250 times)
+  let j = 0, lastB = null;
+  const bv = dates.map(d => { while (j < b.length && b[j].date <= d) lastB = b[j++].equity; return lastB; });
+  const av = a.map(p => p.equity);
+  const all = av.concat(bv.filter(v => v != null));
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.06 || 1;
+  const y = v => T + (H - T - B) * (1 - (v - (lo - pad)) / ((hi + pad) - (lo - pad)));
+  const x = i => L + (W - L - R) * (i / Math.max(1, dates.length - 1));
+  const path = vs => vs.map((v, i) => v == null ? "" : `${i && vs[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const ticks = 4, grid = [];
+  for (let k = 0; k <= ticks; k++) {
+    const v = lo + (hi - lo) * k / ticks;
+    grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>` +
+      `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">₹${(v / 1e5).toFixed(1)}L</text>`);
+  }
+  const testStart = pf?.test?.start, ti = dates.findIndex(d => d >= testStart);
+  const yrs = []; let prevY = "";
+  dates.forEach((d, i) => { if (d.slice(0, 4) !== prevY) { prevY = d.slice(0, 4); if (i) yrs.push(`<text x="${x(i)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="11">${prevY}</text>`); } });
+  const endA = av[av.length - 1], endB = bv[bv.length - 1];
+  let ya = y(endA), yb = y(endB);
+  if (Math.abs(ya - yb) < 14) { if (ya < yb) { ya -= 7; yb += 7; } else { ya += 7; yb -= 7; } }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = grid.join("") + yrs.join("") +
+    (ti > 0 ? `<line x1="${x(ti)}" x2="${x(ti)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 4"/>` +
+      `<text x="${x(ti) + 4}" y="${T + 12}" fill="var(--muted)" font-size="11">test period →</text>` : "") +
+    `<path d="${path(bv)}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="${path(av)}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>` +
+    `<circle cx="${x(av.length - 1)}" cy="${y(endA)}" r="4" fill="var(--series-1)" stroke="var(--panel)" stroke-width="2"/>` +
+    `<circle cx="${x(bv.length - 1)}" cy="${y(endB)}" r="4" fill="var(--series-2)" stroke="var(--panel)" stroke-width="2"/>` +
+    `<text x="${W - R + 8}" y="${ya + 4}" fill="var(--text)" font-size="11">Swing ${pct(pf.all.total_return_pct)}</text>` +
+    `<text x="${W - R + 8}" y="${yb + 4}" fill="var(--text)" font-size="11">Nifty ${pct(pf.nifty_all.total_return_pct)}</text>` +
+    `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>` +
+    `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>`;
+  const hit = svg.querySelector("#hit"), xh = svg.querySelector("#xh");
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(dates.length - 1, Math.round((px - L) / (W - L - R) * (dates.length - 1))));
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    tip.style.display = "block";
+    tip.innerHTML = `<b>${dates[i]}</b><br>Swing book ${inr(av[i])}<br>Nifty held ${inr(bv[i])}`;
+    const left = (x(i) / W) * r.width;
+    tip.style.left = Math.min(left + 12, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = "8px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+  const step = Math.max(1, Math.floor(dates.length / 24));
+  document.getElementById("chart-table").innerHTML = `<table><tr><th>Date</th><th class="n">Swing book</th><th class="n">Nifty held</th></tr>` +
+    dates.map((d, i) => i % step && i !== dates.length - 1 ? "" : `<tr><td>${d}</td><td class="n">${inr(av[i])}</td><td class="n">${inr(bv[i])}</td></tr>`).join("") + "</table>";
+}
+
+function statTable(rep, pf) {
+  const cur = rep.current;
+  const row = (k, a, b) => `<tr><td>${k}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
+  const s = (o, f) => o ? f(o) : "—";
+  return `<table><tr><th></th><th class="n">Training ${rep.train_period?.[0]?.slice(0, 7)} → ${rep.train_period?.[1]?.slice(0, 7)}</th><th class="n">Test ${rep.test_period?.[0]?.slice(0, 7)} → ${rep.test_period?.[1]?.slice(0, 7)}</th></tr>` +
+    (cur ? row("Trades", cur.train.trades, cur.test.trades) +
+      row("Win rate after costs", s(cur.train, o => o.win_rate + "%"), s(cur.test, o => o.win_rate + "%")) +
+      row("Avg per trade after costs", `<span class="${cls(cur.train.avg_net_pct)}">${pct(cur.train.avg_net_pct)}</span>`, `<span class="${cls(cur.test.avg_net_pct)}">${pct(cur.test.avg_net_pct)}</span>`) +
+      row("Profit factor", cur.train.profit_factor ?? "—", cur.test.profit_factor ?? "—") +
+      row("Avg days held", cur.train.avg_days, cur.test.avg_days) : "") +
+    `</table><table style="margin-top:12px"><tr><th>Whole book, ${pf.test?.start?.slice(0, 7)} → now</th><th class="n">Swing book</th><th class="n">Nifty held</th></tr>` +
+    row("Return", `<span class="${cls(pf.test?.total_return_pct)}">${pct(pf.test?.total_return_pct)}</span>`, pct(pf.nifty_test?.total_return_pct)) +
+    row("Worst drop", pct(-pf.test?.max_drawdown_pct), pct(-pf.nifty_test?.max_drawdown_pct)) +
+    `</table><div class="msg" style="margin-top:8px">${rep.settings_tried} rule sets tried on ${rep.symbols?.length} of today's Nifty 50 names ` +
+    `(names that left the index are missing, which flatters every rule). ${rep.positive_on_both} made money after costs in both periods.</div>`;
+}
+
+async function load() {
+  let d;
+  try { d = await fetch("../api/swing", { cache: "no-store" }).then(r => r.json()); } catch (e) { return; }
+  last = d;
+  const b = d.book, rep = d.report || {}, pf = d.portfolio || {};
+  document.getElementById("rule").textContent = ruleText(b.settings);
+  document.getElementById("job").textContent = d.job.running ? `Running: ${d.job.running}…` : (d.job.error || (b.last_scan ? `Last scan ${b.last_scan}. Next: 15:15 IST on the next NSE trading day.` : "No scan yet: the first one runs at 15:15 IST on the next NSE trading day."));
+  document.getElementById("btn-scan").disabled = document.getElementById("btn-bt").disabled = !!d.job.running;
+  document.getElementById("tiles").innerHTML = [
+    ["Equity", inr(b.equity)],
+    ["Total P&L", `<span class="${cls(b.total_pnl)}">${inr(b.total_pnl)}</span>`],
+    ["Realized", `<span class="${cls(b.realized_pnl)}">${inr(b.realized_pnl)}</span>`],
+    ["Open positions", `${b.positions.length} / ${b.max_positions}`],
+    ["Closed trades", b.closed_trades],
+    ["Win rate after costs", b.win_rate == null ? "—" : b.win_rate + "%"],
+  ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  document.getElementById("positions").innerHTML = b.positions.length ? `<table><tr><th>Stock</th><th class="n">Qty</th><th class="n">Entry</th><th class="n">Last</th><th class="n">P&L</th><th class="n">Days held</th><th>Opened</th></tr>` +
+    b.positions.map(p => { const pl = (p.last - p.entry) * p.qty; return `<tr><td>${p.symbol}</td><td class="n">${p.qty}</td><td class="n">${inr(p.entry)}</td><td class="n">${inr(p.last)}</td>` +
+      `<td class="n ${cls(pl)}">${inr(pl)} (${pct(100 * (p.last / p.entry - 1))})</td><td class="n">${p.held} / ${b.settings.max_hold}</td><td>${p.opened}</td></tr>`; }).join("") + "</table>"
+    : `<div class="empty">No open positions.</div>`;
+  const sig = b.last_signals || [];
+  document.getElementById("signals").innerHTML = sig.length ? `<table><tr><th>Stock</th><th class="n">Price</th><th class="n">RSI(2)</th></tr>` +
+    sig.map(s => `<tr><td>${s.symbol}</td><td class="n">${inr(s.price)}</td><td class="n">${s.rsi2}</td></tr>`).join("") + "</table>"
+    : `<div class="empty">${b.last_scan ? "No stock met the rule at the last scan." : "Signals appear after the first scan."}</div>`;
+  const v = rep.verdict;
+  document.getElementById("verdict").innerHTML = rep.generated_ist
+    ? `Backtest of ${rep.generated_ist}. The rule above was picked because it made money after costs in <b>both</b> the training and the test period. ` +
+      `It still trailed simply holding the Nifty: it is in the market only a few days at a time, so most of the money sits idle. Watch the paper book before trusting it.`
+    : "No backtest yet: press Rerun backtest.";
+  drawChart(pf);
+  if (pf.test) document.getElementById("bt-stats").innerHTML = statTable(rep, pf);
+  document.getElementById("trades").innerHTML = b.trades.length ? `<table><tr><th>When</th><th>Stock</th><th>Side</th><th class="n">Qty</th><th class="n">Price</th><th>Why</th><th class="n">P&L after costs</th></tr>` +
+    b.trades.map(t => `<tr><td>${t.at}</td><td>${t.symbol}</td><td>${t.action}</td><td class="n">${t.qty}</td><td class="n">${inr(t.price)}</td><td>${t.reason}${t.days != null ? ` · ${t.days}d` : ""}</td>` +
+      `<td class="n ${cls(t.pnl)}">${t.pnl != null ? `${inr(t.pnl)} (${pct(t.pnl_pct)})` : ""}</td></tr>`).join("") + "</table>"
+    : `<div class="empty">No trades yet.</div>`;
+}
+load();
+setInterval(load, 60000);
+addEventListener("resize", () => last && drawChart(last.portfolio));
+</script>
+</body>
+</html>
