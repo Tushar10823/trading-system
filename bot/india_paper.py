@@ -307,6 +307,12 @@ def _apply_to_book(
     arm_note: str,
     allow_new: bool,
 ) -> tuple[dict[str, Any], list[str]]:
+    # A call only trades when it differs from the stock's last one. Start each NSE day clean:
+    # positions are flattened at the close, so yesterday's last SELL must not hide today's first.
+    today = datetime.now(IST).strftime("%Y-%m-%d")
+    if allow_new and book.get("actions_day") != today:
+        book["last_actions"] = {}
+        book["actions_day"] = today
     prices = {
         str(c["symbol"]).upper().removesuffix(".NS"): float(c["price"])
         for c in calls
