@@ -1,0 +1,791 @@
+{
+  "cash": 115421.9,
+  "starting_cash": 100000.0,
+  "realized_pnl": 1947.6,
+  "positions": [
+    {
+      "symbol": "META",
+      "side": "short",
+      "qty": 10,
+      "entry": 713.34,
+      "stop": 716.05,
+      "target": 710.49,
+      "last": 712.5,
+      "pnl": 8.4
+    },
+    {
+      "symbol": "AMD",
+      "side": "short",
+      "qty": 10,
+      "entry": 513.98,
+      "stop": 516.04,
+      "target": 511.92,
+      "last": 512.34,
+      "pnl": 16.4
+    },
+    {
+      "symbol": "NFLX",
+      "side": "short",
+      "qty": 10,
+      "entry": 61.24,
+      "stop": 61.47,
+      "target": 61.0,
+      "last": 61.24,
+      "pnl": 0.0
+    },
+    {
+      "symbol": "INTC",
+      "side": "short",
+      "qty": 10,
+      "entry": 58.87,
+      "stop": 59.11,
+      "target": 58.63,
+      "last": 58.87,
+      "pnl": 0.0
+    }
+  ],
+  "trades": [
+    {
+      "at": "2026-12-12 00:34 IST",
+      "symbol": "SMCI",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 21.96,
+      "pnl": 4.2,
+      "notes": "TARGET short 10 SMCI @ 21.96 P&L $4.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-12 00:34 IST",
+      "symbol": "MSTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 61.23,
+      "pnl": 28.1,
+      "notes": "TARGET short 10 MSTR @ 61.23 P&L $28.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-12 00:34 IST",
+      "symbol": "AVGO",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 352.96,
+      "pnl": -307.7,
+      "notes": "STOP short 10 AVGO @ 352.96 P&L $-307.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-12 00:34 IST",
+      "symbol": "NVDA",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 128.04,
+      "pnl": -26.7,
+      "notes": "STOP short 10 NVDA @ 128.04 P&L $-26.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-12 15:42 IST",
+      "symbol": "AAPL",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 339.27,
+      "pnl": 24.3,
+      "notes": "TARGET short 10 AAPL @ 339.27 P&L $24.30 (10 sh)"
+    },
+    {
+      "at": "2026-12-12 15:42 IST",
+      "symbol": "MSFT",
+      "action": "SELL",
+      "qty": 10,
+      "price": 439.48,
+      "pnl": 0.0,
+      "notes": "SELL 10 MSFT @ 439.48 SL 441.12 TP 437.72"
+    },
+    {
+      "at": "2026-12-12 15:42 IST",
+      "symbol": "AVGO",
+      "action": "BUY",
+      "qty": 10,
+      "price": 351.84,
+      "pnl": 0.0,
+      "notes": "BUY 10 AVGO @ 351.84 SL 350.43 TP 353.25"
+    },
+    {
+      "at": "2026-12-12 15:42 IST",
+      "symbol": "AMD",
+      "action": "BUY",
+      "qty": 10,
+      "price": 420.17,
+      "pnl": 0.0,
+      "notes": "BUY 10 AMD @ 420.17 SL 418.49 TP 421.85"
+    },
+    {
+      "at": "2026-12-12 15:42 IST",
+      "symbol": "COIN",
+      "action": "SELL",
+      "qty": 10,
+      "price": 97.54,
+      "pnl": 0.0,
+      "notes": "SELL 10 COIN @ 97.54 SL 97.93 TP 97.15"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "PLTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 176.43,
+      "pnl": 36.9,
+      "notes": "TARGET short 10 PLTR @ 176.43 P&L $36.90 (10 sh)"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "MSFT",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 428.23,
+      "pnl": 112.5,
+      "notes": "TARGET short 10 MSFT @ 428.23 P&L $112.50 (10 sh)"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "AMD",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 410.14,
+      "pnl": -100.3,
+      "notes": "STOP long 10 AMD @ 410.14 P&L $-100.30 (10 sh)"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "COIN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 94.66,
+      "pnl": 28.8,
+      "notes": "TARGET short 10 COIN @ 94.66 P&L $28.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "BABA",
+      "action": "SELL",
+      "qty": 10,
+      "price": 85.37,
+      "pnl": 0.0,
+      "notes": "SELL 10 BABA @ 85.37 SL 85.63 TP 85.07"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "AMD",
+      "action": "SELL",
+      "qty": 10,
+      "price": 410.14,
+      "pnl": 0.0,
+      "notes": "SELL 10 AMD @ 410.14 SL 411.78 TP 408.5"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "COIN",
+      "action": "BUY",
+      "qty": 10,
+      "price": 94.66,
+      "pnl": 0.0,
+      "notes": "BUY 10 COIN @ 94.66 SL 94.28 TP 95.04"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "AVGO",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 351.3,
+      "pnl": -5.4,
+      "notes": "SELL long 10 AVGO @ 351.30 P&L $-5.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "AVGO",
+      "action": "SELL",
+      "qty": 10,
+      "price": 351.3,
+      "pnl": 0.0,
+      "notes": "SELL 10 AVGO @ 351.30 SL 352.71 TP 349.89"
+    },
+    {
+      "at": "2026-12-15 08:32 IST",
+      "symbol": "NFLX",
+      "action": "SELL",
+      "qty": 10,
+      "price": 59.31,
+      "pnl": 0.0,
+      "notes": "SELL 10 NFLX @ 59.31 SL 59.55 TP 59.07"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "BABA",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 82.89,
+      "pnl": 24.8,
+      "notes": "TARGET short 10 BABA @ 82.89 P&L $24.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "AMD",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 415.79,
+      "pnl": -56.5,
+      "notes": "STOP short 10 AMD @ 415.79 P&L $-56.50 (10 sh)"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "COIN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 90.25,
+      "pnl": -44.1,
+      "notes": "STOP long 10 COIN @ 90.25 P&L $-44.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "NFLX",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 58.55,
+      "pnl": 7.6,
+      "notes": "TARGET short 10 NFLX @ 58.55 P&L $7.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "AAPL",
+      "action": "BUY",
+      "qty": 10,
+      "price": 327.67,
+      "pnl": 0.0,
+      "notes": "BUY 10 AAPL @ 327.67 SL 326.42 TP 328.98"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "NFLX",
+      "action": "BUY",
+      "qty": 10,
+      "price": 58.55,
+      "pnl": 0.0,
+      "notes": "BUY 10 NFLX @ 58.55 SL 58.32 TP 58.78"
+    },
+    {
+      "at": "2026-12-16 05:04 IST",
+      "symbol": "GOOGL",
+      "action": "SELL",
+      "qty": 10,
+      "price": 262.85,
+      "pnl": 0.0,
+      "notes": "SELL 10 GOOGL @ 262.85 SL 263.9 TP 261.8"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "AVGO",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 363.15,
+      "pnl": -118.5,
+      "notes": "STOP short 10 AVGO @ 363.15 P&L $-118.50 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "NFLX",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 59.69,
+      "pnl": 11.4,
+      "notes": "TARGET long 10 NFLX @ 59.69 P&L $11.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "GOOGL",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 266.39,
+      "pnl": -35.4,
+      "notes": "STOP short 10 GOOGL @ 266.39 P&L $-35.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "AAPL",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 327.11,
+      "pnl": -5.6,
+      "notes": "SELL long 10 AAPL @ 327.11 P&L $-5.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "AAPL",
+      "action": "SELL",
+      "qty": 10,
+      "price": 327.11,
+      "pnl": 0.0,
+      "notes": "SELL 10 AAPL @ 327.11 SL 328.42 TP 325.8"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "AMZN",
+      "action": "SELL",
+      "qty": 10,
+      "price": 249.97,
+      "pnl": 0.0,
+      "notes": "SELL 10 AMZN @ 249.97 SL 250.97 TP 248.97"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "AVGO",
+      "action": "BUY",
+      "qty": 10,
+      "price": 363.15,
+      "pnl": 0.0,
+      "notes": "BUY 10 AVGO @ 363.15 SL 361.7 TP 364.61"
+    },
+    {
+      "at": "2026-12-17 01:36 IST",
+      "symbol": "PLTR",
+      "action": "BUY",
+      "qty": 10,
+      "price": 183.29,
+      "pnl": 0.0,
+      "notes": "BUY 10 PLTR @ 183.29 SL 182.56 TP 184.02"
+    },
+    {
+      "at": "2026-12-17 06:59 IST",
+      "symbol": "AMZN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 250.09,
+      "pnl": -1.2,
+      "notes": "COVER short 10 AMZN @ 250.09 P&L $-1.20 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 06:59 IST",
+      "symbol": "AMZN",
+      "action": "BUY",
+      "qty": 10,
+      "price": 250.09,
+      "pnl": 0.0,
+      "notes": "BUY 10 AMZN @ 250.09 SL 249.08 TP 251.09"
+    },
+    {
+      "at": "2026-12-17 06:59 IST",
+      "symbol": "SMCI",
+      "action": "BUY",
+      "qty": 10,
+      "price": 23.02,
+      "pnl": 0.0,
+      "notes": "BUY 10 SMCI @ 23.02 SL 22.93 TP 23.12"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "AVGO",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 374.79,
+      "pnl": 116.4,
+      "notes": "TARGET long 10 AVGO @ 374.79 P&L $116.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "PLTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 189.96,
+      "pnl": 66.7,
+      "notes": "TARGET long 10 PLTR @ 189.96 P&L $66.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "AMZN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 255.9,
+      "pnl": 58.1,
+      "notes": "TARGET long 10 AMZN @ 255.90 P&L $58.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "SMCI",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 24.41,
+      "pnl": 13.9,
+      "notes": "TARGET long 10 SMCI @ 24.41 P&L $13.90 (10 sh)"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "CRM",
+      "action": "SELL",
+      "qty": 10,
+      "price": 157.39,
+      "pnl": 0.0,
+      "notes": "SELL 10 CRM @ 157.39 SL 158.02 TP 156.76"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "TSLA",
+      "action": "BUY",
+      "qty": 10,
+      "price": 374.63,
+      "pnl": 0.0,
+      "notes": "BUY 10 TSLA @ 374.63 SL 373.13 TP 376.13"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "NVDA",
+      "action": "BUY",
+      "qty": 10,
+      "price": 134.29,
+      "pnl": 0.0,
+      "notes": "BUY 10 NVDA @ 134.29 SL 133.75 TP 134.83"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "COIN",
+      "action": "SELL",
+      "qty": 10,
+      "price": 90.52,
+      "pnl": 0.0,
+      "notes": "SELL 10 COIN @ 90.52 SL 90.88 TP 90.16"
+    },
+    {
+      "at": "2026-12-17 20:17 IST",
+      "symbol": "PLTR",
+      "action": "SELL",
+      "qty": 10,
+      "price": 189.96,
+      "pnl": 0.0,
+      "notes": "SELL 10 PLTR @ 189.96 SL 190.72 TP 189.2"
+    },
+    {
+      "at": "2026-12-18 00:59 IST",
+      "symbol": "AAPL",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 328.78,
+      "pnl": -16.7,
+      "notes": "STOP short 10 AAPL @ 328.78 P&L $-16.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 00:59 IST",
+      "symbol": "CRM",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 158.46,
+      "pnl": -10.7,
+      "notes": "STOP short 10 CRM @ 158.46 P&L $-10.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 00:59 IST",
+      "symbol": "NVDA",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 137.76,
+      "pnl": 34.7,
+      "notes": "TARGET long 10 NVDA @ 137.76 P&L $34.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 00:59 IST",
+      "symbol": "COIN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 92.1,
+      "pnl": -15.8,
+      "notes": "STOP short 10 COIN @ 92.10 P&L $-15.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 00:59 IST",
+      "symbol": "PLTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 193.77,
+      "pnl": -38.1,
+      "notes": "STOP short 10 PLTR @ 193.77 P&L $-38.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "TSLA",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 376.44,
+      "pnl": 18.1,
+      "notes": "TARGET long 10 TSLA @ 376.44 P&L $18.10 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "CRM",
+      "action": "BUY",
+      "qty": 10,
+      "price": 159.28,
+      "pnl": 0.0,
+      "notes": "BUY 10 CRM @ 159.28 SL 158.64 TP 159.91"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "SMCI",
+      "action": "SELL",
+      "qty": 10,
+      "price": 24.94,
+      "pnl": 0.0,
+      "notes": "SELL 10 SMCI @ 24.94 SL 25.04 TP 24.84"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "MSTR",
+      "action": "BUY",
+      "qty": 10,
+      "price": 58.78,
+      "pnl": 0.0,
+      "notes": "BUY 10 MSTR @ 58.78 SL 58.54 TP 59.02"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "NVDA",
+      "action": "SELL",
+      "qty": 10,
+      "price": 137.93,
+      "pnl": 0.0,
+      "notes": "SELL 10 NVDA @ 137.93 SL 138.48 TP 137.38"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "COIN",
+      "action": "BUY",
+      "qty": 10,
+      "price": 92.9,
+      "pnl": 0.0,
+      "notes": "BUY 10 COIN @ 92.90 SL 92.53 TP 93.27"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "PLTR",
+      "action": "BUY",
+      "qty": 10,
+      "price": 194.75,
+      "pnl": 0.0,
+      "notes": "BUY 10 PLTR @ 194.75 SL 193.97 TP 195.53"
+    },
+    {
+      "at": "2026-12-18 04:28 IST",
+      "symbol": "AVGO",
+      "action": "SELL",
+      "qty": 10,
+      "price": 384.8,
+      "pnl": 0.0,
+      "notes": "SELL 10 AVGO @ 384.80 SL 386.34 TP 383.26"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "SMCI",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 25.2,
+      "pnl": -2.6,
+      "notes": "STOP short 10 SMCI @ 25.20 P&L $-2.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "MSTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 56.52,
+      "pnl": -22.6,
+      "notes": "STOP long 10 MSTR @ 56.52 P&L $-22.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "NVDA",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 136.03,
+      "pnl": 19.0,
+      "notes": "TARGET short 10 NVDA @ 136.03 P&L $19.00 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "COIN",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 91.32,
+      "pnl": -15.8,
+      "notes": "STOP long 10 COIN @ 91.32 P&L $-15.80 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "PLTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 196.39,
+      "pnl": 16.4,
+      "notes": "TARGET long 10 PLTR @ 196.39 P&L $16.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "AAPL",
+      "action": "BUY",
+      "qty": 10,
+      "price": 329.11,
+      "pnl": 0.0,
+      "notes": "BUY 10 AAPL @ 329.11 SL 328.0 TP 330.38"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "MSTR",
+      "action": "SELL",
+      "qty": 10,
+      "price": 56.52,
+      "pnl": 0.0,
+      "notes": "SELL 10 MSTR @ 56.52 SL 56.75 TP 56.3"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "INTC",
+      "action": "SELL",
+      "qty": 10,
+      "price": 56.97,
+      "pnl": 0.0,
+      "notes": "SELL 10 INTC @ 56.97 SL 57.2 TP 56.74"
+    },
+    {
+      "at": "2026-12-18 20:03 IST",
+      "symbol": "MSFT",
+      "action": "BUY",
+      "qty": 10,
+      "price": 442.21,
+      "pnl": 0.0,
+      "notes": "BUY 10 MSFT @ 442.21 SL 440.6 TP 443.98"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "CRM",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 157.52,
+      "pnl": -17.6,
+      "notes": "STOP long 10 CRM @ 157.52 P&L $-17.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "AVGO",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 390.34,
+      "pnl": -55.4,
+      "notes": "STOP short 10 AVGO @ 390.34 P&L $-55.40 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "AAPL",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 337.67,
+      "pnl": 85.6,
+      "notes": "TARGET long 10 AAPL @ 337.67 P&L $85.60 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "MSTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 58.69,
+      "pnl": -21.7,
+      "notes": "STOP short 10 MSTR @ 58.69 P&L $-21.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "INTC",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 58.24,
+      "pnl": -12.7,
+      "notes": "STOP short 10 INTC @ 58.24 P&L $-12.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "MSFT",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 450.38,
+      "pnl": 81.7,
+      "notes": "TARGET long 10 MSFT @ 450.38 P&L $81.70 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "META",
+      "action": "SELL",
+      "qty": 10,
+      "price": 713.34,
+      "pnl": 0.0,
+      "notes": "SELL 10 META @ 713.34 SL 716.05 TP 710.49"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "MSTR",
+      "action": "BUY",
+      "qty": 10,
+      "price": 58.69,
+      "pnl": 0.0,
+      "notes": "BUY 10 MSTR @ 58.69 SL 58.45 TP 58.92"
+    },
+    {
+      "at": "2026-12-19 00:54 IST",
+      "symbol": "AMD",
+      "action": "SELL",
+      "qty": 10,
+      "price": 513.98,
+      "pnl": 0.0,
+      "notes": "SELL 10 AMD @ 513.98 SL 516.04 TP 511.92"
+    },
+    {
+      "at": "2026-12-19 04:27 IST",
+      "symbol": "MSTR",
+      "action": "CLOSE",
+      "qty": 10,
+      "price": 60.24,
+      "pnl": 15.5,
+      "notes": "TARGET long 10 MSTR @ 60.24 P&L $15.50 (10 sh)"
+    },
+    {
+      "at": "2026-12-19 04:27 IST",
+      "symbol": "NFLX",
+      "action": "SELL",
+      "qty": 10,
+      "price": 61.24,
+      "pnl": 0.0,
+      "notes": "SELL 10 NFLX @ 61.24 SL 61.47 TP 61.0"
+    },
+    {
+      "at": "2026-12-19 04:27 IST",
+      "symbol": "INTC",
+      "action": "SELL",
+      "qty": 10,
+      "price": 58.87,
+      "pnl": 0.0,
+      "notes": "SELL 10 INTC @ 58.87 SL 59.11 TP 58.63"
+    }
+  ],
+  "last_actions": {
+    "AAPL": "BUY",
+    "PLTR": "EXIT",
+    "MSTR": "BUY",
+    "SMCI": "SELL",
+    "META": "SELL",
+    "CRM": "BUY",
+    "AMD": "SELL",
+    "AVGO": "SELL",
+    "NFLX": "SELL",
+    "MSFT": "BUY",
+    "AMZN": "BUY",
+    "INTC": "SELL",
+    "COIN": "BUY",
+    "BABA": "EXIT",
+    "TSLA": "BUY",
+    "NVDA": "SELL",
+    "GOOGL": "SELL"
+  },
+  "armed": true,
+  "equity": 115446.7,
+  "open_pnl": 24.8
+}
