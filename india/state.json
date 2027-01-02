@@ -1,0 +1,607 @@
+{
+  "status": "idle",
+  "market": "NSE",
+  "scanned_at": "2027-01-02 13:30 IST",
+  "next_scan_at": "2027-01-02T14:00:03.436987+05:30",
+  "interval_min": 30,
+  "watchlist": [
+    "RELIANCE",
+    "TCS",
+    "HDFCBANK",
+    "INFY",
+    "ICICIBANK",
+    "BHARTIARTL",
+    "ITC",
+    "SBIN",
+    "LT",
+    "KOTAKBANK",
+    "HINDUNILVR",
+    "AXISBANK",
+    "BAJFINANCE",
+    "MARUTI",
+    "WIPRO"
+  ],
+  "calls": [
+    {
+      "symbol": "RELIANCE",
+      "price": 1230.7,
+      "action": "BUY",
+      "entry": 1230.7,
+      "stop": 1227.55,
+      "target": 1234.32,
+      "wait_min": 30,
+      "wait_until": "13:59 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.32,
+      "target_pct": 0.294,
+      "target_inr": 3.62,
+      "target_on_10": 36.2
+    },
+    {
+      "symbol": "TCS",
+      "price": 2506.0,
+      "action": "HOLD",
+      "entry": 2506.0,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "atr_pct": 0.328,
+      "target_pct": 0.302,
+      "target_inr": 7.56,
+      "target_on_10": 75.6
+    },
+    {
+      "symbol": "HDFCBANK",
+      "price": 842.5,
+      "action": "HOLD",
+      "entry": 842.5,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "BUY",
+      "signal_5m": "SELL",
+      "confidence": "blocked: 30m BUY vs 5m SELL",
+      "atr_pct": 0.302,
+      "target_pct": 0.278,
+      "target_inr": 2.34,
+      "target_on_10": 23.4
+    },
+    {
+      "symbol": "INFY",
+      "price": 1074.0,
+      "action": "HOLD",
+      "entry": 1074.0,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "atr_pct": 0.372,
+      "target_pct": 0.343,
+      "target_inr": 3.68,
+      "target_on_10": 36.8
+    },
+    {
+      "symbol": "ICICIBANK",
+      "price": 1627.4,
+      "action": "HOLD",
+      "entry": 1627.4,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "atr_pct": 0.378,
+      "target_pct": 0.348,
+      "target_inr": 5.66,
+      "target_on_10": 56.6
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "price": 1963.1,
+      "action": "BUY",
+      "entry": 1963.1,
+      "stop": 1956.8,
+      "target": 1970.35,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.401,
+      "target_pct": 0.369,
+      "target_inr": 7.25,
+      "target_on_10": 72.5
+    },
+    {
+      "symbol": "ITC",
+      "price": 297.25,
+      "action": "HOLD",
+      "entry": 297.25,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "BUY",
+      "signal_5m": "HOLD",
+      "confidence": "blocked: 30m BUY needs 5m BUY",
+      "atr_pct": 0.353,
+      "target_pct": 0.325,
+      "target_inr": 0.97,
+      "target_on_10": 9.7
+    },
+    {
+      "symbol": "SBIN",
+      "price": 1070.0,
+      "action": "BUY",
+      "entry": 1070.0,
+      "stop": 1067.29,
+      "target": 1073.12,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.317,
+      "target_pct": 0.292,
+      "target_inr": 3.12,
+      "target_on_10": 31.2
+    },
+    {
+      "symbol": "LT",
+      "price": 4193.5,
+      "action": "BUY",
+      "entry": 4193.5,
+      "stop": 4181.72,
+      "target": 4207.04,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.351,
+      "target_pct": 0.323,
+      "target_inr": 13.54,
+      "target_on_10": 135.4
+    },
+    {
+      "symbol": "KOTAKBANK",
+      "price": 519.1,
+      "action": "HOLD",
+      "entry": 519.1,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "atr_pct": 0.4,
+      "target_pct": 0.368,
+      "target_inr": 1.91,
+      "target_on_10": 19.1
+    },
+    {
+      "symbol": "HINDUNILVR",
+      "price": 2134.8,
+      "action": "BUY",
+      "entry": 2134.8,
+      "stop": 2128.46,
+      "target": 2142.09,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.371,
+      "target_pct": 0.341,
+      "target_inr": 7.29,
+      "target_on_10": 72.9
+    },
+    {
+      "symbol": "AXISBANK",
+      "price": 1423.2,
+      "action": "BUY",
+      "entry": 1423.2,
+      "stop": 1417.51,
+      "target": 1428.89,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.541,
+      "target_pct": 0.4,
+      "target_inr": 5.69,
+      "target_on_10": 56.9
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "price": 1102.0,
+      "action": "BUY",
+      "entry": 1102.0,
+      "stop": 1097.59,
+      "target": 1106.41,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.506,
+      "target_pct": 0.4,
+      "target_inr": 4.41,
+      "target_on_10": 44.1
+    },
+    {
+      "symbol": "MARUTI",
+      "price": 13000.0,
+      "action": "BUY",
+      "entry": 13000.0,
+      "stop": 12948.0,
+      "target": 13052.0,
+      "wait_min": 30,
+      "wait_until": "14:00 IST",
+      "signal_30m": "BUY",
+      "signal_5m": "BUY",
+      "confidence": "BUY confirmed: 30m+5m",
+      "atr_pct": 0.802,
+      "target_pct": 0.4,
+      "target_inr": 52.0,
+      "target_on_10": 520.0
+    },
+    {
+      "symbol": "WIPRO",
+      "price": 184.0,
+      "action": "HOLD",
+      "entry": 184.0,
+      "stop": "-",
+      "target": "-",
+      "wait_min": 0,
+      "wait_until": "-",
+      "signal_30m": "SELL",
+      "signal_5m": "BUY",
+      "confidence": "blocked: 30m SELL vs 5m BUY",
+      "atr_pct": 0.346,
+      "target_pct": 0.319,
+      "target_inr": 0.59,
+      "target_on_10": 5.9
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-28 16:11 IST",
+      "text": "FLIP        BAJFINANCE EXIT -> HOLD @ 1089.7 (was EXIT entry 1075.0)"
+    },
+    {
+      "at": "2026-12-28 16:11 IST",
+      "text": "NEW         BUY ICICIBANK @ 1646.0 | stop 1640.49 | target 1652.34"
+    },
+    {
+      "at": "2026-12-28 16:11 IST",
+      "text": "NEW         BUY ITC @ 297.2 | stop 296.3 | target 298.23"
+    },
+    {
+      "at": "2026-12-28 16:11 IST",
+      "text": "NEW         BUY HINDUNILVR @ 2149.0 | stop 2142.39 | target 2156.6"
+    },
+    {
+      "at": "2026-12-28 16:11 IST",
+      "text": "NEW         BUY MARUTI @ 13150.0 | stop 13106.74 | target 13199.75"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "WRONG/STOP  RELIANCE BUY invalidated \u2014 price 1225.6 hit stop 1227.22"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "WRONG/STOP  TCS BUY invalidated \u2014 price 2474.9 hit stop 2483.07"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "TARGET HIT  BHARTIARTL SELL worked \u2014 price 1939.1 reached target 1940.85"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "WRONG/STOP  ITC BUY invalidated \u2014 price 295.2 hit stop 296.3"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "WRONG/STOP  SBIN BUY invalidated \u2014 price 1097.1 hit stop 1098.71"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "WRONG/STOP  HINDUNILVR BUY invalidated \u2014 price 2132.0 hit stop 2142.39"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "FLIP        MARUTI BUY -> SELL @ 13160.0 (was BUY entry 13150.0)"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "NEW         SELL INFY @ 1082.9 | stop 1087.23 | target 1078.57"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "NEW         BUY AXISBANK @ 1396.8 | stop 1391.21 | target 1402.39"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "NEW         BUY BAJFINANCE @ 1086.0 | stop 1081.8 | target 1090.34"
+    },
+    {
+      "at": "2026-12-29 09:20 IST",
+      "text": "NEW         EXIT WIPRO @ 181.81 | stop - | target -"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "TARGET HIT  RELIANCE SELL worked \u2014 price 1221.0 reached target 1221.72"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "WRONG/STOP  INFY SELL invalidated \u2014 price 1088.5 hit stop 1087.23"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "WRONG/STOP  ICICIBANK BUY invalidated \u2014 price 1642.1 hit stop 1645.68"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "WRONG/STOP  BHARTIARTL SELL invalidated \u2014 price 1954.0 hit stop 1943.75"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "FLIP        ITC EXIT -> BUY @ 298.05 (was EXIT entry 295.2)"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "WRONG/STOP  SBIN BUY invalidated \u2014 price 1085.1 hit stop 1094.03"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "TARGET HIT  LT SELL worked \u2014 price 4187.0 reached target 4194.29"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "FLIP        BAJFINANCE BUY -> SELL @ 1090.3 (was BUY entry 1086.0)"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "TARGET HIT  MARUTI SELL worked \u2014 price 12963.0 reached target 13107.36"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "FLIP        WIPRO EXIT -> BUY @ 183.18 (was EXIT entry 181.81)"
+    },
+    {
+      "at": "2026-12-29 17:24 IST",
+      "text": "NEW         BUY KOTAKBANK @ 516.0 | stop 514.18 | target 518.06"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "WRONG/STOP  TCS SELL invalidated \u2014 price 2498.2 hit stop 2478.58"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "TARGET HIT  ICICIBANK SELL worked \u2014 price 1637.0 reached target 1637.15"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "FLIP        BHARTIARTL BUY -> HOLD @ 1955.8 (was BUY entry 1954.0)"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "WRONG/STOP  ITC BUY invalidated \u2014 price 295.5 hit stop 297.23"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "TARGET HIT  KOTAKBANK BUY worked \u2014 price 518.4 reached target 518.06"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "FLIP        AXISBANK BUY -> SELL @ 1392.0 (was BUY entry 1394.9)"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "TARGET HIT  BAJFINANCE SELL worked \u2014 price 1084.5 reached target 1085.95"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "FLIP        WIPRO BUY -> HOLD @ 183.33 (was BUY entry 183.18)"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "NEW         SELL HDFCBANK @ 838.0 | stop 840.63 | target 834.98"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "NEW         SELL SBIN @ 1077.5 | stop 1080.86 | target 1073.64"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "NEW         SELL LT @ 4187.1 | stop 4201.87 | target 4170.35"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "NEW         SELL HINDUNILVR @ 2128.9 | stop 2136.06 | target 2120.67"
+    },
+    {
+      "at": "2026-12-30 13:01 IST",
+      "text": "NEW         SELL MARUTI @ 13070.0 | stop 13122.28 | target 13017.72"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "FLIP        RELIANCE SELL -> EXIT @ 1220.7 (was SELL entry 1220.5)"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "WRONG/STOP  TCS BUY invalidated \u2014 price 2432.4 hit stop 2488.45"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  HDFCBANK SELL worked \u2014 price 831.8 reached target 834.98"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  ICICIBANK SELL worked \u2014 price 1612.0 reached target 1631.3"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  ITC SELL worked \u2014 price 293.1 reached target 294.35"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  SBIN SELL worked \u2014 price 1071.7 reached target 1073.64"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "FLIP        LT SELL -> HOLD @ 4187.5 (was SELL entry 4187.1)"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  HINDUNILVR SELL worked \u2014 price 2103.6 reached target 2120.67"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "FLIP        AXISBANK SELL -> HOLD @ 1395.5 (was SELL entry 1392.0)"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "WRONG/STOP  BAJFINANCE SELL invalidated \u2014 price 1115.4 hit stop 1088.84"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "TARGET HIT  MARUTI SELL worked \u2014 price 12802.0 reached target 13017.72"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "NEW         BUY INFY @ 1088.0 | stop 1084.52 | target 1092.0"
+    },
+    {
+      "at": "2026-12-30 21:12 IST",
+      "text": "NEW         BUY WIPRO @ 187.94 | stop 187.19 | target 188.69"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "FLIP        RELIANCE EXIT -> HOLD @ 1225.1 (was EXIT entry 1220.7)"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "FLIP        INFY BUY -> HOLD @ 1086.0 (was BUY entry 1088.0)"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "TARGET HIT  ICICIBANK BUY worked \u2014 price 1624.2 reached target 1618.45"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "WRONG/STOP  SBIN SELL invalidated \u2014 price 1079.9 hit stop 1075.69"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "WRONG/STOP  WIPRO BUY invalidated \u2014 price 184.96 hit stop 187.19"
+    },
+    {
+      "at": "2026-12-31 15:11 IST",
+      "text": "NEW         EXIT HINDUNILVR @ 2116.8 | stop - | target -"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "FLIP        ICICIBANK EXIT -> HOLD @ 1623.8 (was EXIT entry 1624.2)"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "FLIP        HINDUNILVR EXIT -> BUY @ 2122.0 (was EXIT entry 2116.8)"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY RELIANCE @ 1231.0 | stop 1226.08 | target 1235.92"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY TCS @ 2518.9 | stop 2509.59 | target 2528.98"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY HDFCBANK @ 847.9 | stop 844.74 | target 851.29"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY BHARTIARTL @ 1962.0 | stop 1955.74 | target 1969.2"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY SBIN @ 1083.0 | stop 1079.18 | target 1087.33"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY LT @ 4200.0 | stop 4184.13 | target 4216.8"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY KOTAKBANK @ 521.7 | stop 519.61 | target 523.79"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY AXISBANK @ 1401.7 | stop 1397.09 | target 1407.0"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY MARUTI @ 12878.0 | stop 12826.49 | target 12929.51"
+    },
+    {
+      "at": "2026-12-31 23:08 IST",
+      "text": "NEW         BUY WIPRO @ 185.26 | stop 184.71 | target 185.89"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "WRONG/STOP  TCS BUY invalidated \u2014 price 2506.0 hit stop 2509.59"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "WRONG/STOP  HDFCBANK BUY invalidated \u2014 price 842.5 hit stop 844.74"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "WRONG/STOP  SBIN BUY invalidated \u2014 price 1070.0 hit stop 1079.18"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "WRONG/STOP  KOTAKBANK BUY invalidated \u2014 price 519.1 hit stop 519.61"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "TARGET HIT  HINDUNILVR BUY worked \u2014 price 2134.8 reached target 2130.49"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "TARGET HIT  AXISBANK BUY worked \u2014 price 1423.2 reached target 1407.0"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "TARGET HIT  MARUTI BUY worked \u2014 price 13000.0 reached target 12929.51"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "WRONG/STOP  WIPRO BUY invalidated \u2014 price 184.0 hit stop 184.71"
+    },
+    {
+      "at": "2027-01-01 17:30 IST",
+      "text": "NEW         BUY BAJFINANCE @ 1102.0 | stop 1097.59 | target 1106.41"
+    }
+  ],
+  "error": "",
+  "nse_open": false,
+  "minutes_to_close": 0,
+  "next_scan_in": "29m 59s"
+}
